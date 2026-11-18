@@ -29,6 +29,8 @@
 #   HEATCTL_CHECK_ONLY      set to 1 to prepare both sandboxes, check their network rules, and
 #                           stop there: no session runs and nothing is spent on the model.
 #
+# A run takes hours: start.sh starts this script detached, so that it outlives what started it.
+#
 # Settings that describe the operator's own network can live in a file outside this repository,
 # read first if it exists: HEATCTL_ENV, default ~/.config/heatctl/build.env.
 #
