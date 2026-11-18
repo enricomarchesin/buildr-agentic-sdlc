@@ -44,12 +44,17 @@ means SPEC.md is fully implemented.
 Besides the result, write {review_dir}/ledger.json: the command that builds the program, and
 for every clause and criterion its status, whether you showed it by running something or by
 reading the code, what you saw, and the files of this repository your evidence rests on. If
-you ran something, give one command that runs it again: it starts whatever it needs, finishes
-within 300 seconds, and exits 0 if the requirement holds and non-zero if it does not. As JSON
-and nothing else:
+you ran something, give one command that runs it again. It is run exactly as written, by sh,
+from any directory, with nothing set up first: it starts whatever it needs, finishes within
+300 seconds, and exits 0 if the requirement holds and non-zero if it does not. Give each
+clause a command of its own: if one script tests several clauses, call it with the clause as
+an argument, so that each command's exit status answers for that clause alone. Mark a test
+that runs inside the program's own code, rather than through its command line, files, MQTT,
+signals or socket, with "white_box": true. As JSON and nothing else:
 
 {"build": "go build -o {review_dir}/bin/heatctl .",
- "clauses": {"B9": {"status": "broken", "shown_by": "test", "test": "{review_dir}/tests/b9.sh", "saw": "...", "files": ["main.go"]},
+ "clauses": {"B9": {"status": "broken", "shown_by": "test", "test": "python3 {review_dir}/tests/relay.py B9", "saw": "...", "files": ["main.go"]},
+             "B8": {"status": "confirmed", "shown_by": "test", "test": "python3 {review_dir}/tests/relay.py B8", "saw": "...", "files": ["main.go"]},
              "C4": {"status": "confirmed", "shown_by": "reading", "saw": "...", "files": ["control.go"]}}}
 
 "status" is "confirmed", "broken" or "not tested"; "shown_by" is "test" or "reading".

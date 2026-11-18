@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent.parent
 HIGH = json.dumps({'issues': [{'severity': 'high', 'status': 'broken', 'clause': 'B1'}]})
 MEDIUM = json.dumps({'issues': [{'severity': 'medium', 'status': 'broken', 'clause': 'F1.AC2'}]})
 CLEAN = json.dumps({'issues': []})
+EMPTY = {'build': '', 'clauses': {}}
 
 
 @pytest.fixture
@@ -33,20 +34,26 @@ class Script:
     """Stands in for the sessions and the review sandbox: reviews are read from a list, in order."""
 
     def __init__(self, reviews: list[str | None], on_review=None, timeout_after: str | None = None,
-                 ledgers: list[dict | None] | None = None, exits: dict[str, int | None] | None = None):
+                 ledgers: list[dict | None] | None = None, exits: dict[str, int | None] | None = None,
+                 on_fix: dict | None = None, on_check: dict | None = None):
         self.reviews, self.calls, self.on_review, self.timeout_after = list(reviews), [], on_review, timeout_after
-        self.ledgers, self.exits, self.commands = list(ledgers or []), exits or {}, []
+        self.ledgers = None if ledgers is None else list(ledgers)
+        self.exits, self.commands, self.on_fix, self.on_check = dict(exits or {}), [], on_fix or {}, on_check or {}
         self.run: Run | None = None
 
     async def session(self, name: str, prompt: str, sandbox: str) -> None:
         self.calls.append((name, sandbox, prompt))
         if name.startswith('review-') and self.on_review:
             self.on_review(self.run)
-        if name.startswith('review-') and self.ledgers:
-            kept = self.ledgers.pop(0)
+        if name.startswith('review-'):
+            kept = EMPTY if self.ledgers is None else self.ledgers.pop(0) if self.ledgers else None
             if kept is not None:
                 self.run.review_dir.mkdir(parents=True, exist_ok=True)
                 (self.run.review_dir / 'ledger.json').write_text(json.dumps(kept))
+        if name.startswith('fix-'):
+            self.exits.update(self.on_fix)
+        if '-check-' in name:
+            self.exits.update(self.on_check)
         if name == self.timeout_after:
             self.run.timed_out.write_text('timeout\n')
 
@@ -145,7 +152,7 @@ LEDGER = {'build': 'make', 'clauses': {
 
 async def test_an_open_clause_in_the_ledger_keeps_the_loop_going(run):
     closed = {'build': 'make', 'clauses': {c: {**e, 'status': 'confirmed'} for c, e in LEDGER['clauses'].items()}}
-    script = Script([CLEAN, CLEAN], ledgers=[LEDGER, closed], exits={'t-f1': 1})
+    script = Script([CLEAN, CLEAN], ledgers=[LEDGER, closed], exits={'t-f1': 1}, on_fix={'t-f1': 0})
     assert await go(run, script) == STOP
     assert script.names == ['review-1', 'fix-1', 'review-2']
     assert 'F1.AC2' in script.calls[1][2], 'the fix session gets the open clause from the ledger'
@@ -153,11 +160,13 @@ async def test_an_open_clause_in_the_ledger_keeps_the_loop_going(run):
 
 async def test_the_first_reviews_tests_are_checked_on_the_same_code(run):
     closed = {'build': 'make', 'clauses': {c: {**e, 'status': 'confirmed'} for c, e in LEDGER['clauses'].items()}}
-    script = Script([MEDIUM, MEDIUM, CLEAN], ledgers=[LEDGER, LEDGER, closed], exits={'t-f1': 1, 't-l3': 1})
+    script = Script([MEDIUM, MEDIUM, CLEAN], ledgers=[LEDGER, LEDGER, closed], exits={'t-f1': 1, 't-l3': 1},
+                    on_check={'t-l3': 0}, on_fix={'t-f1': 0})
     assert await go(run, script) == STOP
-    assert script.names == ['review-1', 'review-1-check', 'fix-1', 'review-2'], 'L3 is confirmed but its test fails: back to a check'
+    assert script.names == ['review-1', 'review-1-check-1', 'fix-1', 'review-2'], 'L3 is confirmed but its test fails: back to a check'
     assert 'L3' in script.calls[1][2] and 'F1.AC2' not in script.calls[1][2]
-    record = json.loads((run.archive / 'rerun-1.json').read_text())
+    assert (run.archive / 'rerun-check-1-2.json').exists(), 'the check session is followed by another run of the tests'
+    record = json.loads((run.archive / 'rerun-check-1-1.json').read_text())
     assert record['tests']['L3']['matches'] is False and record['tests']['F1.AC2']['matches'] is True
 
 
@@ -174,6 +183,7 @@ async def test_a_later_review_starts_from_the_ledger_with_the_rerun_the_changed_
 
     async def fix_session(name, prompt, sandbox):
         script.calls.append((name, sandbox, prompt))
+        script.exits['t-f1'] = 0
         (run.repo / 'config.go').write_text('package main\n')
         loop.commit_session(run, name)
 
@@ -193,6 +203,28 @@ async def test_a_later_review_starts_from_the_ledger_with_the_rerun_the_changed_
     assert later['touched'] == ['F1.AC2'] and sorted(later['challenges']) == ['C4', 'L3']
     assert 'Give each issue a severity' in second, 'the definitions and the result format stay'
     assert (run.archive / 'rerun-2.json').exists() and (run.review_dir / 'rerun-2.json').exists()
+
+
+async def test_tests_that_never_reproduce_stop_the_run_after_three_checks(run):
+    script = Script([MEDIUM] * 4, ledgers=[LEDGER] * 4, exits={'t-f1': 1, 't-l3': 1})
+    assert await go(run, script) == f"review 1's tests do not reproduce after {loop.CHECKS} checks"
+    assert script.names == ['review-1'] + [f'review-1-check-{k}' for k in range(1, loop.CHECKS + 1)]
+    assert (run.archive / 'check-1-failed.txt').read_text() == 'L3\n'
+
+
+async def test_a_later_check_runs_only_what_that_review_added_or_changed(run):
+    later = {'build': 'make', 'clauses': {**{c: {**e, 'status': 'confirmed'} for c, e in LEDGER['clauses'].items()},
+                                         'X1': {'status': 'confirmed', 'shown_by': 'test', 'test': 't-x1'}}}
+    script = Script([MEDIUM, CLEAN], ledgers=[LEDGER, later], exits={'t-f1': 1}, on_fix={'t-f1': 0})
+    assert await go(run, script) == STOP
+    assert set(json.loads((run.archive / 'rerun-check-2-1.json').read_text())['tests']) == {'F1.AC2', 'X1'}
+
+
+async def test_a_review_that_writes_no_ledger_goes_to_a_check(run):
+    script = Script([CLEAN, CLEAN], ledgers=[None, EMPTY])
+    assert await go(run, script) == STOP
+    assert script.names == ['review-1', 'review-1-check-1']
+    assert 'no readable' in script.calls[1][2]
 
 
 async def test_a_reviewer_that_changes_nothing_leaves_no_trace(run):

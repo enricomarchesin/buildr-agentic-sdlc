@@ -4,13 +4,16 @@ The first review writes `ledger.json` in its working directory, which the harnes
 (`review-prompt.txt`):
 
     {"build": "go build -o /review/bin/heatctl .",
-     "clauses": {"L3": {"status": "confirmed", "shown_by": "test", "test": "/review/tests/l3.sh",
+     "clauses": {"L3": {"status": "confirmed", "shown_by": "test", "test": "python3 /review/tests/l.py L3",
                         "saw": "...", "files": ["main.go"]}}}
 
-`status` is `confirmed`, `broken` or `not tested`; `shown_by` is `test` or `reading`; `test` is one command
-that starts what it needs, ends within `TEST_SECONDS`, and exits 0 if the requirement holds. Every later
-review starts from the ledger: the harness re-runs its tests on the changed code first, lists the clauses
-whose files the fix changed, and picks the confirmed clauses the review challenges.
+`status` is `confirmed`, `broken` or `not tested`; `shown_by` is `test` or `reading`; `test` is one command,
+of this clause alone, that runs as written from any directory, starts what it needs, ends within
+`TEST_SECONDS`, and exits 0 if the requirement holds; `white_box` is true for a test that runs inside the
+program's own code. After every review the harness runs the tests that review added or changed on the code
+it reviewed, and sends back what does not reproduce (`loop.check_ledger`). Every later review starts from the
+ledger: the harness re-runs all its tests on the changed code first, lists the clauses whose files the fix
+changed, and picks the confirmed clauses the review challenges.
 """
 
 from __future__ import annotations
@@ -81,8 +84,19 @@ def matches(entry: dict[str, Any], exit_status: int | None) -> bool:
     return (exit_status == 0) == (want == 0)
 
 
-async def rerun(ledger: dict[str, Any], run: Run, budget: float = RERUN_SECONDS) -> dict[str, Any]:
-    """Build, then run every test once, one at a time, within the budget. Returns the record of it."""
+def changed(before: dict[str, Any] | None, after: dict[str, Any]) -> set[str]:
+    """The clauses whose test or status a review added or changed; every clause when there was no ledger before."""
+    if before is None:
+        return set(after['clauses'])
+    old = before['clauses']
+    return {c for c, e in after['clauses'].items()
+            if not isinstance(old.get(c), dict) or (old[c].get('test'), status(old[c])) != (e.get('test'), status(e))}
+
+
+async def rerun(ledger: dict[str, Any], run: Run, budget: float = RERUN_SECONDS,
+                only: set[str] | None = None) -> dict[str, Any]:
+    """Build, then run every test once, one at a time, within the budget; with `only`, those clauses' tests.
+    Returns the record of it."""
     record: dict[str, Any] = {'build': None, 'tests': {}}
     spent = 0.0
     build = str(ledger.get('build') or '').strip()
@@ -93,6 +107,8 @@ async def rerun(ledger: dict[str, Any], run: Run, budget: float = RERUN_SECONDS)
         if code != 0:
             return record
     for clause, command in sorted(tests(ledger).items()):
+        if only is not None and clause not in only:
+            continue
         if spent >= budget:
             record['tests'][clause] = {'command': command, 'exit': None, 'not_rerun': True}
             continue
@@ -101,7 +117,7 @@ async def rerun(ledger: dict[str, Any], run: Run, budget: float = RERUN_SECONDS)
         entry = ledger['clauses'][clause]
         record['tests'][clause] = {'command': command, 'exit': code, 'seconds': round(secs, 1),
                                    'ledger_status': status(entry), 'matches': matches(entry, code),
-                                   'output': out[-TAIL:]}
+                                   'white_box': bool(entry.get('white_box')), 'output': out[-TAIL:]}
     record['seconds'] = round(spent, 1)
     return record
 

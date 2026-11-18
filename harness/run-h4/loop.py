@@ -12,10 +12,11 @@ What H4 changes from H2, the review made better in one version:
   its severity, and the loop stops after the first review that leaves none, in its result or its
   ledger. Severities are still recorded.
 - The ledger (`ledger.py`): the first review writes, besides its result, a ledger of every clause in
-  its working directory, which the harness keeps for the run. The harness runs the ledger's tests at
-  once on the same code, and a test that does not give what the ledger records goes back to a short
-  session that fixes the test or the status. Every later review starts from the ledger: the harness
-  first runs its tests on the changed code, lists the clauses whose files the fix changed, and picks
+  its working directory, which the harness keeps for the run. After every review the harness runs the
+  tests that review added or changed on the code it reviewed; what does not reproduce what the ledger
+  records goes back to a short session that fixes the test or the status, and is run again, at most
+  `CHECKS` times before the run stops. Every later review starts from the ledger: the harness first
+  runs all its tests on the changed code, lists the clauses whose files the fix changed, and picks
   five confirmed clauses for the review to challenge.
 
 After each build and fix session the harness commits what the session left uncommitted, so the
@@ -45,6 +46,8 @@ from sbx_backend import SbxBackend
 from session import run_session
 
 FIX_ROUNDS = 5
+CHECKS = 3
+"""Check sessions after a review before the run stops: its tests must reproduce on the code it reviewed."""
 TOOL_STATE = '.pydantic-ai-harness'
 """Where the framework's shell tool keeps its job logs: in the working directory, which is the repository.
 It ignores itself in git, and is of no use once a session is over, so it does not stay in the deliverable."""
@@ -157,15 +160,16 @@ async def review(run: Run, session: Session, sandboxes: Sandboxes, n: int, promp
         undo(run, head, before, after)
 
 
-async def rerun(run: Run, sandboxes: Sandboxes, kept: dict, n: int) -> dict:
-    """Run the ledger's build and tests in the review sandbox, and keep the record where the review and the archive see it."""
+async def rerun(run: Run, sandboxes: Sandboxes, kept: dict, n: int | str, only: set[str] | None = None) -> dict:
+    """Run the ledger's build and tests (or `only` those clauses') in the review sandbox, and keep the record
+    where the review and the archive see it, as `rerun-<n>.json`."""
     budget = min(ledger.RERUN_SECONDS, max(0.0, run.deadline - time.time()))
 
     async def command(cmd: str, timeout: float) -> tuple[int | None, str, float]:
         assert sandboxes.run_command is not None
         return await sandboxes.run_command(run.review_sandbox, cmd, timeout)
 
-    record = await ledger.rerun(kept, command, budget) if sandboxes.run_command else {'build': None, 'tests': {}}
+    record = await ledger.rerun(kept, command, budget, only) if sandboxes.run_command else {'build': None, 'tests': {}}
     text = json.dumps(record, indent=1)
     run.review_dir.mkdir(parents=True, exist_ok=True)
     (run.review_dir / f'rerun-{n}.json').write_text(text)
@@ -205,9 +209,10 @@ async def rounds(run: Run, session: Session, sandboxes: Sandboxes) -> str:
             (run.archive / f'later-{n}.json').write_text(json.dumps(later.__dict__, indent=1))
             prompt = again_prompt(run, n, later)
         reviewed_at = git(run.repo, 'rev-parse', 'HEAD')
+        before = ledger.load(run.review_dir / ledger.FILE) if n > 1 else None
         await review(run, session, sandboxes, n, prompt)
-        if n == 1 and not run.timed_out.exists():
-            await check_ledger(run, session, sandboxes)
+        if not run.timed_out.exists() and (stop := await check_ledger(run, session, sandboxes, n, before)):
+            return stop
         result = run.archive / f'review-{n}.json'
         if run.timed_out.exists():
             return 'time is up'
@@ -225,24 +230,35 @@ async def rounds(run: Run, session: Session, sandboxes: Sandboxes) -> str:
         await session(f'fix-{n}', prompt, run.build_sandbox)
 
 
-async def check_ledger(run: Run, session: Session, sandboxes: Sandboxes) -> None:
-    """Run the first review's tests on the code it reviewed; a test that does not give what the ledger
-    records goes back to a short session, which fixes the test or the status."""
-    kept = ledger.load(run.review_dir / ledger.FILE)
-    if kept is None:
-        return
-    record = await rerun(run, sandboxes, kept, 1)
-    wrong = ledger.mismatches(record)
-    if not wrong and not ledger.build_failed(record):
-        return
-    if (run.archive / 'review-1.json').exists():
-        (run.archive / 'review-1.before-check.json').write_text((run.archive / 'review-1.json').read_text())
-    listed = ', '.join(wrong) + (' (and the build command failed)' if ledger.build_failed(record) else '')
-    await review(run, session, sandboxes, 1, run.prompt('ledger-check-prompt.txt', mismatches=listed or 'the build command'),
-                 name='review-1-check', clear=False)
-    checked = run.archive / 'review-1-check.json'
-    if checked.exists():
-        (run.archive / 'review-1.json').write_text(checked.read_text())
+async def check_ledger(run: Run, session: Session, sandboxes: Sandboxes, n: int, before: dict | None) -> str | None:
+    """Run the tests review n added or changed (all of them after the first review) on the code it reviewed. What
+    does not reproduce what the ledger records goes back to a short session, which fixes the test or the status,
+    and is run again; after `CHECKS` sessions that leave it so, the run stops. Returns why it stopped, or None."""
+    for k in range(CHECKS + 1):
+        if run.timed_out.exists():
+            return None
+        kept = ledger.load(run.review_dir / ledger.FILE)
+        if kept is None:
+            wrong, record_name = ['the ledger: there is no readable ' + str(run.review_dir / ledger.FILE)], ''
+        else:
+            record_name = f'check-{n}-{k + 1}'
+            record = await rerun(run, sandboxes, kept, record_name, ledger.changed(before, kept))
+            wrong = ledger.mismatches(record) + (['the build command'] if ledger.build_failed(record) else [])
+        if not wrong:
+            return None
+        if k == CHECKS:
+            (run.archive / f'check-{n}-failed.txt').write_text('\n'.join(wrong) + '\n')
+            return f"review {n}'s tests do not reproduce after {CHECKS} checks"
+        if k == 0 and (run.archive / f'review-{n}.json').exists():
+            (run.archive / f'review-{n}.before-check.json').write_text((run.archive / f'review-{n}.json').read_text())
+        name = f'review-{n}-check-{k + 1}'
+        record_file = str(run.review_dir / f'rerun-{record_name}.json') if record_name else 'none: there is no ledger to run'
+        await review(run, session, sandboxes, n, run.prompt('ledger-check-prompt.txt', mismatches=', '.join(wrong), record=record_file),
+                     name=name, clear=False)
+        checked = run.archive / f'{name}.json'
+        if checked.exists():
+            (run.archive / f'review-{n}.json').write_text(checked.read_text())
+    return None
 
 
 def live_session(run: Run, run_id: str, deadline: float) -> Session:

@@ -41,3 +41,17 @@ def test_the_fix_prompt_is_what_h0_built_from_the_prompt_and_the_review(tmp_path
     ).stdout
     ours = run_in(tmp_path).prompt('fix-prompt.txt') + '\n\n' + review.read_text().rstrip('\n')
     assert ours == shell
+
+
+def test_the_ledger_asks_for_commands_that_run_as_written_one_per_clause_and_flags_white_box(tmp_path):
+    prompt = run_in(tmp_path).prompt('review-prompt.txt')
+    assert 'run exactly as written, by sh,' in prompt.replace('\n', ' ')
+    assert 'with the clause as an argument' in prompt.replace('\n', ' ')
+    assert '"white_box": true' in prompt
+
+
+@pytest.mark.parametrize('name, fields', [('ledger-check-prompt.txt', {'mismatches': 'L3', 'record': 'r.json'}),
+                                          ('review-again-prompt.txt', {'n': '2', 'touched': 'none', 'challenges': 'C4'})])
+def test_every_field_of_a_prompt_is_filled(name, fields, tmp_path):
+    import re
+    assert not re.search(r'\{[a-z_]+\}', run_in(tmp_path).prompt(name, **fields))

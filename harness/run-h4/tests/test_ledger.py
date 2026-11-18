@@ -55,6 +55,19 @@ async def test_tests_past_the_budget_are_not_rerun():
     assert 'L3' in ledger.mismatches(record), 'a test not re-run goes to the review'
 
 
+def test_changed_is_what_a_review_added_or_changed():
+    after = {'clauses': {**KEPT['clauses'], 'L3': {**KEPT['clauses']['L3'], 'test': 't-l3 L3'},
+                         'X1': {'status': 'confirmed', 'test': 't-x1'}}}
+    assert ledger.changed(KEPT, after) == {'L3', 'X1'}
+    assert ledger.changed(None, KEPT) == set(KEPT['clauses'])
+
+
+async def test_only_runs_the_named_clauses_tests():
+    calls, run = await run_all({})
+    record = await ledger.rerun(KEPT, run, only={'L3'})
+    assert [c for c, _ in calls] == ['make', 't-l3'] and set(record['tests']) == {'L3'}
+
+
 def test_touched_matches_paths_however_written():
     assert ledger.touched(KEPT, ['log.go', 'other.go']) == ['L3']
     assert ledger.touched(KEPT, []) == []
