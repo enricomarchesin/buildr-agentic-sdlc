@@ -1,0 +1,5 @@
+Your tests were run again, on the same code, from {review_dir}/ledger.json. These did not give
+the result your ledger records for them, or did not finish: {mismatches}. What each one did is
+in {review_dir}/rerun-1.json. For each, fix the test or its status, so that the command gives
+what the ledger says, and update {review_dir}/ledger.json and /tmp/heatctl-review.json to match.
+Do not change any file in this repository and do not commit.

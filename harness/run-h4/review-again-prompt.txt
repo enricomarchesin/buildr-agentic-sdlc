@@ -1,0 +1,9 @@
+The application in this repository has changed since the last review. Start from
+{review_dir}/ledger.json, the last review's record, and {review_dir}/rerun-{n}.json, which
+ran its tests again on the changed code. Test again every clause and criterion that is broken
+or not tested, every one whose test now fails or was not run again (decide whether the code or
+the test is at fault), and every one whose files changed: {touched}. Then, for each of these
+clauses the ledger confirms, {challenges}, ask whether the evidence behind it could have shown
+a failure; if it could not, test it again in a way that could. You may build and run the
+program and use anything this sandbox offers. Do not change any file in this repository and do
+not commit: put anything you create under {review_dir}.
