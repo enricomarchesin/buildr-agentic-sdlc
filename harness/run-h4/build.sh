@@ -18,7 +18,9 @@
 #   HEATCTL_MUST_NOT_REACH  host:port pairs, space-separated, that must be refused, such as the
 #                           house's broker; kept out of this file
 #   HEATCTL_BUILDS          archive root, default ~/heatctl-builds
-#   HEATCTL_TIMEOUT         seconds before the run's last session is stopped, default 14400
+#   HEATCTL_TIMEOUT         seconds before the run's last session is stopped, default 21600: six hours, since
+#                           H4's rounds (a review, a fix that tests its own changes, a review that starts from
+#                           the ledger) did not fit four with the models tried
 #   HEATCTL_PULL            sandbox image pull policy, default never: every build of a version
 #                           runs on the same image. Use missing for the very first build.
 #   HEATCTL_FROM_REPO       start from an earlier run's repository instead of an empty one, and
@@ -45,7 +47,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 spec=${1:-$here/../../spec/SPEC.md}
 model_url=${HEATCTL_MODEL_URL:?set HEATCTL_MODEL_URL to the model proxy, http://host:port}
 model=${HEATCTL_MODEL:-claude-sonnet-5-5}
-timeout=${HEATCTL_TIMEOUT:-14400}
+timeout=${HEATCTL_TIMEOUT:-21600}
 must_not_reach=${HEATCTL_MUST_NOT_REACH:-}
 from=${HEATCTL_FROM_REPO:-}
 export SBX_NO_TELEMETRY=1 HEATCTL_MODEL HEATCTL_MODEL_URL PYDANTIC_AI_NO_BANNER=1 PYTHONDONTWRITEBYTECODE=1
