@@ -5,7 +5,17 @@ from __future__ import annotations
 
 import pytest
 
-from models import BETAS, CLAUDE_SETTINGS as SETTINGS, FAMILIES, OTHER_SETTINGS, settings_for
+from models import (
+    BETAS,
+    CLAUDE_SETTINGS as SETTINGS,
+    CONTEXT_WINDOWS,
+    FAMILIES,
+    LOCAL_MODELS,
+    LOCAL_SETTINGS,
+    OTHER_SETTINGS,
+    SUMMARY_MODELS,
+    settings_for,
+)
 
 
 def test_the_output_limit_is_claude_codes():
@@ -27,11 +37,18 @@ def test_the_betas_that_change_the_models_behaviour_are_declared():
 def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
     assert settings_for('claude-sonnet-5-5') is SETTINGS
     for model in FAMILIES:
-        assert settings_for(model) is OTHER_SETTINGS
+        local = model in LOCAL_MODELS or model in SUMMARY_MODELS.values()
+        assert settings_for(model) is (LOCAL_SETTINGS if local else OTHER_SETTINGS)
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
 
 
-def test_a_model_h2_does_not_compare_is_refused():
+def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
+    # halogen caps max_tokens at 65,536 and defaults to 8,192 when none is sent; the proxy refuses reasoning_effort for it
+    assert LOCAL_SETTINGS == {'max_tokens': 32_768}
+    assert set(LOCAL_MODELS) == {'Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash'}
+
+
+def test_a_model_h3_does_not_know_is_refused():
     with pytest.raises(ValueError, match='not one of the builders'):
         settings_for('gpt-6.1-sol')
 
@@ -58,6 +75,19 @@ def test_each_builder_is_reached_in_its_own_format(monkeypatch):
     assert glm.profile.get('openai_chat_thinking_field') == 'reasoning_content'
     for model in FAMILIES:
         assert isinstance(models.build_model(run='r', session='s', model=model), OpenAIChatModel)
+    # the local models are reached through the proxy's OpenAI format, thinking read from either field it uses
+    for model in LOCAL_MODELS:
+        local = models.build_model(run='r', session='s', model=model)
+        assert str(local.client.base_url) == 'http://proxy.invalid:4000/v1/'
+        assert local.profile.get('context_window') == CONTEXT_WINDOWS[model]
+        if model == 'ds4-deepseek-v4-flash':
+            # the local DeepSeek: the cloud DeepSeek's profile, its reasoning sent back in the field DeepSeek asks for
+            assert local.profile.get('openai_chat_send_back_thinking_parts') == 'field'
+            assert local.profile.get('openai_chat_thinking_field') == 'reasoning_content'
+            continue
+        assert local.profile.get('openai_chat_send_back_thinking_parts', 'auto') == 'auto'
+        # the loop's two leading system messages go out as one: the Qwen template accepts a system message only first
+        assert local.profile.get('openai_chat_supports_multiple_system_messages') is False
 
 
 def test_without_a_setting_the_coder_has_the_frameworks_own_instructions(monkeypatch):

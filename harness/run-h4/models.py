@@ -1,9 +1,9 @@
 """The model, reached the way H0 reaches it: through the operator's proxy, with the build key.
 
 The loop runs on the host, so the key stays here and never enters a sandbox. Every request is
-tagged for the proxy's spend log, as H0's are, with `harness=H2` and the run and session.
+tagged for the proxy's spend log, as H0's are, with `harness=H4` and the run and session.
 
-H2 compares models, so a model is reached in one of two ways. Claude goes exactly as in H1: the proxy's
+H4 reaches H2's cloud models, Tencent's two and H3's local models, in one of two ways. Claude goes exactly as in H1: the proxy's
 Anthropic format, with the betas and settings Claude Code sends. Every other builder goes through the
 proxy's OpenAI-compatible format, which each of their vendors speaks, with its family's profile so the
 framework sends back its reasoning the way that family expects. Nothing translates one format into the
@@ -22,6 +22,9 @@ from openai import AsyncOpenAI
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
+from pydantic_ai.profiles import merge_profile
+from pydantic_ai.profiles.openai import OpenAIModelProfile
+from pydantic_ai.profiles.qwen import qwen_model_profile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_ai.providers.litellm import LiteLLMProvider
@@ -33,6 +36,48 @@ BETAS = 'interleaved-thinking-2025-05-14,effort-2025-11-24'
 effort. The rest of its list is about Claude Code's own features."""
 DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.get("USER", "")} -s heatctl-build -w'
 
+LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash')
+"""H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
+machine by another engine with its own quantisation."""
+
+SUMMARY_MODELS = {
+    'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
+    'halogen-qwen3.8-flash-next': 'halogen-qwen3.8-flash-next',
+    'ds4-deepseek-v4-flash': 'ds4-deepseek-v4-flash',
+}
+"""The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
+that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
+server that answers without thinking; the second and the third honour `enable_thinking: false` themselves."""
+
+CONTEXT_WINDOWS = {
+    'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 147_456,
+    'Qwen3.8-27B-ISTA-f16kv:reasoning': 147_456,
+    'halogen-qwen3.8-flash-next': 262_144,
+    'ds4-deepseek-v4-flash': 126_000,
+}
+"""Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
+200,000 for a model it does not know, which for the first builder is past its real window."""
+CONTEXT_WINDOW_SETTING = 'HEATCTL_CONTEXT_WINDOW'
+"""Set to a number of tokens, it replaces every window above: for a run that tries compaction with a small one."""
+
+
+def context_window(model: str) -> int:
+    return int(os.environ.get(CONTEXT_WINDOW_SETTING) or CONTEXT_WINDOWS[model])
+
+
+def local_profile(name: str, model: str) -> OpenAIModelProfile:
+    """The framework's Qwen profile, with the model's real context window and one system message. The loop sends two
+    system messages at the start of every request (the instructions, then the project's path), and the first model's
+    chat template accepts a system message only at the start of the conversation: its second one raises "System
+    message must be at the beginning". The framework merges consecutive leading system messages when the profile
+    says the API takes only one."""
+    return OpenAIModelProfile(
+        **(qwen_model_profile(name) or {}),
+        openai_chat_supports_multiple_system_messages=False,
+        context_window=context_window(model),
+    )
+
+
 PROFILES = {
     'gpt-6-luna': lambda: LiteLLMProvider.model_profile('openai/gpt-6-luna'),
     'gemini-4-carbon': lambda: LiteLLMProvider.model_profile('google/gemini-4-carbon'),
@@ -43,7 +88,15 @@ PROFILES = {
     # The two families' smaller models, added after the six were built, each with its family's profile.
     'glm-5.3-flash': lambda: ZaiProvider.model_profile('glm-5.3-flash'),
     'mimo-v2.6-flash': lambda: LiteLLMProvider.model_profile('mimo-v2.6-flash'),
-    # Tencent's two, added later still. Both answer a tool turn whether their reasoning goes back or not.
+    # The two local models of H3, as the proxy names them, both Qwen 3.8, with the framework's profile for the family.
+    'Qwen3.8-27B-ISTA-f16kv:thinking-medium': lambda: local_profile('qwen3.8-27b', 'Qwen3.8-27B-ISTA-f16kv:thinking-medium'),
+    'Qwen3.8-27B-ISTA-f16kv:reasoning': lambda: local_profile('qwen3.8-27b', 'Qwen3.8-27B-ISTA-f16kv:reasoning'),
+    'halogen-qwen3.8-flash-next': lambda: local_profile('qwen3.8-flash-next', 'halogen-qwen3.8-flash-next'),
+    # The local DeepSeek gets the cloud DeepSeek's profile, with its real window. Its server takes two leading system
+    # messages, so they are not merged.
+    'ds4-deepseek-v4-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
+                                                   {'context_window': context_window('ds4-deepseek-v4-flash')}),
+    # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
 }
@@ -73,6 +126,18 @@ OTHER_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reasoni
 model's service makes of it is read off its logged requests, not assumed."""
 
 
+LOCAL_OUTPUT_LIMIT = 32_768
+"""The author's limit for the local models, 32k: within what both allow (halogen caps `max_tokens` at 65,536 and
+defaults to 8,192, so a limit is always sent; the other model's whole context is 147,456 tokens). Lower than the
+128,000 of the other builders, and a ceiling, not a target."""
+
+LOCAL_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT)
+"""The same request for every local model (the local DeepSeek too, whose server would take it), with no `reasoning_effort`: the proxy refuses it for the second model
+(`UnsupportedParamsError`), and the first model's thinking and sampling are its llama-swap alias's
+(`chat_template_kwargs`, temperature 1.0, top-p 0.95), not this parameter's. What the second model thinks by
+default is read off its logged requests, not assumed."""
+
+
 def is_claude(model: str) -> bool:
     return model.startswith('claude-')
 
@@ -85,7 +150,9 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
     if is_claude(model):
         return CLAUDE_SETTINGS
     if model not in FAMILIES:
-        raise ValueError(f'{model} is not one of the builders H2 compares: claude-*, {", ".join(FAMILIES)}')
+        raise ValueError(f'{model} is not one of the builders H4 knows: claude-*, {", ".join(FAMILIES)}')
+    if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
+        return LOCAL_SETTINGS
     return OTHER_SETTINGS
 
 
@@ -109,7 +176,7 @@ def read_key() -> str:
 def build_model(*, run: str, session: str, model: str | None = None) -> Model:
     """A model whose requests are tagged with the run and session, one client per session."""
     name = model_name(model)
-    settings_for(name)  # refuses a model H2 does not compare before any request
+    settings_for(name)  # refuses a model H4 does not know before any request
     url = os.environ['HEATCTL_MODEL_URL']
     tags = {'x-litellm-tags': f'heatctl,harness=H4,run={run},session={session}'}
     if is_claude(name):
