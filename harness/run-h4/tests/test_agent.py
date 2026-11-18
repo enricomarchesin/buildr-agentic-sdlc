@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+import models
 from models import (
     BETAS,
     CLAUDE_SETTINGS as SETTINGS,
@@ -38,7 +39,7 @@ def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
     assert settings_for('claude-sonnet-5-5') is SETTINGS
     for model in FAMILIES:
         local = model in LOCAL_MODELS or model in SUMMARY_MODELS.values()
-        assert settings_for(model) is (LOCAL_SETTINGS if local else OTHER_SETTINGS)
+        assert settings_for(model) is (LOCAL_SETTINGS if local else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS)
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
 
 
@@ -115,3 +116,9 @@ def test_a_file_replaces_the_instructions_and_is_named_in_the_record(monkeypatch
     assert record['source'] == 'other.txt' and len(record['sha256']) == 64
     make_coder()
     assert _capability.coder_instructions is coder_instructions, 'the framework function is put back after the coder is made'
+
+
+def test_luna_is_asked_for_one_tool_call_at_a_time():
+    # streamed, its parallel calls arrive with empty arguments through the proxy
+    assert models.settings_for('gpt-6-luna')['parallel_tool_calls'] is False
+    assert 'parallel_tool_calls' not in models.settings_for('glm-5.3')

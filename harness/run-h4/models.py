@@ -122,6 +122,12 @@ CLAUDE_SETTINGS = AnthropicModelSettings(
 Sent unset, the model thinks without a limit and spends the whole response on it before it does anything."""
 
 OTHER_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reasoning_effort='medium')
+
+ONE_CALL_AT_A_TIME = ('gpt-6-luna',)
+"""Models asked for one tool call per response. Luna's parallel calls reach a streamed session with every call's
+arguments empty (`''`), through the proxy since some time after 11 November 2026: the framework refuses them, and after
+two refused shell calls the session ends. Not streamed, or one call at a time, they arrive whole."""
+ONE_CALL_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reasoning_effort='medium', parallel_tool_calls=False)
 """The same request for every other builder: reasoning at medium effort, the same output limit. What each
 model's service makes of it is read off its logged requests, not assumed."""
 
@@ -153,6 +159,8 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
         raise ValueError(f'{model} is not one of the builders H4 knows: claude-*, {", ".join(FAMILIES)}')
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
         return LOCAL_SETTINGS
+    if model in ONE_CALL_AT_A_TIME:
+        return ONE_CALL_SETTINGS
     return OTHER_SETTINGS
 
 
