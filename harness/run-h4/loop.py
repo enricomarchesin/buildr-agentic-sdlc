@@ -18,6 +18,9 @@ What H4 changes from H2, the review made better in one version:
   `CHECKS` times before the run stops. Every later review starts from the ledger: the harness first
   runs all its tests on the changed code, lists the clauses whose files the fix changed, and picks
   five confirmed clauses for the review to challenge.
+- Each review session has a limit of its own, `REVIEW_SECONDS`, inside the run's, and writes its ledger and
+  result as it goes; a clause with no ledger entry is not reviewed yet, and a review that leaves some and
+  nothing to fix is followed by another review rather than a fix.
 
 After each build and fix session the harness commits what the session left uncommitted, so the
 repository's history holds every round's code.
@@ -46,6 +49,10 @@ from sbx_backend import SbxBackend
 from session import run_session
 
 FIX_ROUNDS = 5
+REVIEW_SECONDS = int(os.environ.get('HEATCTL_REVIEW_TIMEOUT', 9000))
+"""A review session's own limit, inside the run's: a review that does not converge ends here, and what it has written so
+far is what counts. 150 minutes: the longest first reviews that finished took 99 (a cloud model) and 143 (a local one);
+one that did not converge took the whole six hours and left nothing."""
 CHECKS = 3
 """Check sessions after a review before the run stops: its tests must reproduce on the code it reviewed."""
 TOOL_STATE = '.pydantic-ai-harness'
@@ -57,8 +64,8 @@ REVIEW_FILE = '/tmp/heatctl-review.json'
 EXIT_CODES = {'success': 0, 'timeout': 124}
 """The build session's exit status in the record, as H0's was the vendor harness's."""
 
-Session = Callable[[str, str, str], Awaitable[None]]
-"""name, prompt, sandbox"""
+Session = Callable[..., Awaitable[None]]
+"""name, prompt, sandbox, and `limit`, seconds a session may run, inside the run's deadline"""
 
 
 @dataclass(frozen=True)
@@ -74,7 +81,7 @@ class Run:
     def prompt(self, file: str, **fields: str) -> str:
         # What `$(cat file)` gave H0: the file without its trailing newlines, with its {fields} filled in.
         text = (self.here / file).read_text().rstrip('\n')
-        for name, value in {'review_dir': str(self.review_dir), **fields}.items():
+        for name, value in {'review_dir': str(self.review_dir), 'review_minutes': str(REVIEW_SECONDS // 60), **fields}.items():
             text = text.replace('{' + name + '}', value)
         return text
 
@@ -144,7 +151,7 @@ async def review(run: Run, session: Session, sandboxes: Sandboxes, n: int, promp
     head, before = git(run.repo, 'rev-parse', 'HEAD'), snapshot(run)
     if clear:
         await sandboxes.clear_review(run.review_sandbox)
-    await session(name, prompt, run.review_sandbox)
+    await session(name, prompt, run.review_sandbox, limit=REVIEW_SECONDS)
     result = await sandboxes.read_review(run.review_sandbox)
     if result is not None:
         (run.archive / f'{name}.json').write_text(result)
@@ -177,10 +184,10 @@ async def rerun(run: Run, sandboxes: Sandboxes, kept: dict, n: int | str, only: 
     return record
 
 
-def again_prompt(run: Run, n: int, later: ledger.Later) -> str:
+def again_prompt(run: Run, n: int, later: ledger.Later, unreviewed: list[str]) -> str:
     """A later review: the opening that starts it from the ledger, then the first review's prompt after its opening."""
     opening = run.prompt('review-again-prompt.txt', n=str(n), touched=', '.join(later.touched) or 'none',
-                         challenges=', '.join(later.challenges) or 'none')
+                         challenges=', '.join(later.challenges) or 'none', unreviewed=', '.join(unreviewed) or 'none')
     rest = run.prompt('review-prompt.txt').split('\n\n', 1)[1]
     return opening + '\n\n' + rest
 
@@ -193,8 +200,15 @@ def open_entries(kept: dict | None) -> str:
     return json.dumps(entries, indent=1) if entries else ''
 
 
+def spec_ids(run: Run) -> set[str]:
+    spec = run.repo / 'SPEC.md'
+    return reviews.spec_clauses(spec.read_text()) if spec.exists() else set()
+
+
 async def rounds(run: Run, session: Session, sandboxes: Sandboxes) -> str:
-    """Review, and fix what is broken or not tested, until nothing is. Returns why it stopped."""
+    """Review, and fix what is broken or not tested, until nothing is and every clause has been reviewed. Returns
+    why it stopped. A review that leaves clauses unreviewed (its session limit came first) and nothing to fix is
+    followed by another review, with no fix between."""
     n, challenged, reviewed_at = 0, [], ''
     while True:
         n += 1
@@ -206,8 +220,9 @@ async def rounds(run: Run, session: Session, sandboxes: Sandboxes) -> str:
             changed = git(run.repo, 'diff', '--name-only', reviewed_at, 'HEAD').splitlines() if reviewed_at else []
             later = ledger.later(kept, record, changed, challenged, seed=f'{run.run_id}-{n}')
             challenged += later.challenges
-            (run.archive / f'later-{n}.json').write_text(json.dumps(later.__dict__, indent=1))
-            prompt = again_prompt(run, n, later)
+            unreviewed = ledger.missing(kept, spec_ids(run))
+            (run.archive / f'later-{n}.json').write_text(json.dumps({**later.__dict__, 'unreviewed': unreviewed}, indent=1))
+            prompt = again_prompt(run, n, later, unreviewed)
         reviewed_at = git(run.repo, 'rev-parse', 'HEAD')
         before = ledger.load(run.review_dir / ledger.FILE) if n > 1 else None
         await review(run, session, sandboxes, n, prompt)
@@ -220,10 +235,14 @@ async def rounds(run: Run, session: Session, sandboxes: Sandboxes) -> str:
         if issues < 0:
             return f'review {n} wrote no readable result'
         kept = ledger.load(run.review_dir / ledger.FILE)
-        if issues == 0 and not (kept and ledger.open_clauses(kept)):
+        to_fix = issues > 0 or bool(kept and ledger.open_clauses(kept))
+        unreviewed = ledger.missing(kept, spec_ids(run))
+        if not to_fix and not unreviewed:
             return 'nothing broken or not tested'
         if n > FIX_ROUNDS:
             return f'{FIX_ROUNDS} fix rounds done'
+        if not to_fix:
+            continue  # nothing to fix, but clauses not reviewed yet: the next review takes them up
         prompt = run.prompt('fix-prompt.txt') + '\n\n' + result.read_text().rstrip('\n')
         if (entries := open_entries(kept)):
             prompt += '\n\nThe reviewer\'s record of these, from its ledger (its tests are in its own sandbox, not yours):\n\n' + entries
@@ -246,6 +265,7 @@ async def check_ledger(run: Run, session: Session, sandboxes: Sandboxes, n: int,
             wrong = ledger.mismatches(record) + (['the build command'] if ledger.build_failed(record) else [])
         if not wrong:
             return None
+        shared = sorted(ledger.sharing(kept, wrong)) if kept else []
         if k == CHECKS:
             (run.archive / f'check-{n}-failed.txt').write_text('\n'.join(wrong) + '\n')
             return f"review {n}'s tests do not reproduce after {CHECKS} checks"
@@ -253,7 +273,8 @@ async def check_ledger(run: Run, session: Session, sandboxes: Sandboxes, n: int,
             (run.archive / f'review-{n}.before-check.json').write_text((run.archive / f'review-{n}.json').read_text())
         name = f'review-{n}-check-{k + 1}'
         record_file = str(run.review_dir / f'rerun-{record_name}.json') if record_name else 'none: there is no ledger to run'
-        await review(run, session, sandboxes, n, run.prompt('ledger-check-prompt.txt', mismatches=', '.join(wrong), record=record_file),
+        await review(run, session, sandboxes, n, run.prompt('ledger-check-prompt.txt', mismatches=', '.join(wrong), record=record_file,
+                                                            shared=', '.join(shared) or 'none'),
                      name=name, clear=False)
         checked = run.archive / f'{name}.json'
         if checked.exists():
@@ -264,9 +285,10 @@ async def check_ledger(run: Run, session: Session, sandboxes: Sandboxes, n: int,
 def live_session(run: Run, run_id: str, deadline: float) -> Session:
     """Sessions that call the model and work in the real sandboxes."""
 
-    async def session(name: str, prompt: str, sandbox: str) -> None:
+    async def session(name: str, prompt: str, sandbox: str, limit: float | None = None) -> None:
         if run.timed_out.exists():
             return
+        own = min(deadline, time.time() + limit) if limit else deadline
         with (run.archive / 'sessions.txt').open('a') as names:
             names.write(name + '\n')
         record = await run_session(
@@ -275,12 +297,14 @@ def live_session(run: Run, run_id: str, deadline: float) -> Session:
             name=name,
             prompt=prompt,
             backend=SbxBackend(sandbox, working_dir=str(run.repo)),
-            deadline=deadline,
+            deadline=own,
         )
         shutil.rmtree(run.repo / TOOL_STATE, ignore_errors=True)
         if sandbox == run.build_sandbox:  # build and fix sessions; a review leaves the repository as it found it
             commit_session(run, name)
-        if record['status'] == 'timeout':
+        if record['status'] == 'timeout' and own < deadline and time.time() < deadline:
+            (run.archive / f'{name}.capped').write_text(f'stopped at its own limit, {limit:.0f} s; the run goes on\n')
+        elif record['status'] == 'timeout':
             run.timed_out.write_text('timeout\n')
 
     return session

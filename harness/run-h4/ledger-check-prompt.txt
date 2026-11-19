@@ -1,5 +1,6 @@
 The tests in {review_dir}/ledger.json were run again, exactly as written, on the same code you
 reviewed. These did not give the result your ledger records for them, or did not run: {mismatches}.
+These share a command with one of them, and fail or pass with it, so give each its own: {shared}.
 What each one did is in {record}. For each, fix the test, its command or its status, so that the
 command, run as written by sh from any directory with nothing set up first, gives what the ledger
 says; then update {review_dir}/ledger.json and /tmp/heatctl-review.json to match. The tests will be

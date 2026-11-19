@@ -84,6 +84,20 @@ def matches(entry: dict[str, Any], exit_status: int | None) -> bool:
     return (exit_status == 0) == (want == 0)
 
 
+def sharing(ledger: dict[str, Any], clauses: Iterable[str]) -> set[str]:
+    """The clauses whose test command is the same as one of these clauses', the clauses themselves excluded: one
+    command that answers for several clauses fails for all of them, so they are fixed together."""
+    clauses = set(clauses)
+    commands = {cmd for c, cmd in tests(ledger).items() if c in clauses}
+    return {c for c, cmd in tests(ledger).items() if cmd in commands} - clauses
+
+
+def missing(ledger: dict[str, Any] | None, spec_ids: Iterable[str]) -> list[str]:
+    """The spec's clauses and criteria the ledger has no entry for: not reviewed yet."""
+    have = set(ledger['clauses']) if ledger else set()
+    return sorted(set(spec_ids) - have)
+
+
 def changed(before: dict[str, Any] | None, after: dict[str, Any]) -> set[str]:
     """The clauses whose test or status a review added or changed; every clause when there was no ledger before."""
     if before is None:

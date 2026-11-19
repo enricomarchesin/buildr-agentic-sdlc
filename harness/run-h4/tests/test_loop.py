@@ -4,6 +4,7 @@ and the review's guard on the repository, with sessions and sandboxes replaced."
 from __future__ import annotations
 
 import json
+import time
 import subprocess
 from pathlib import Path
 
@@ -41,7 +42,7 @@ class Script:
         self.exits, self.commands, self.on_fix, self.on_check = dict(exits or {}), [], on_fix or {}, on_check or {}
         self.run: Run | None = None
 
-    async def session(self, name: str, prompt: str, sandbox: str) -> None:
+    async def session(self, name: str, prompt: str, sandbox: str, limit: float | None = None) -> None:
         self.calls.append((name, sandbox, prompt))
         if name.startswith('review-') and self.on_review:
             self.on_review(self.run)
@@ -181,7 +182,7 @@ async def test_a_later_review_starts_from_the_ledger_with_the_rerun_the_changed_
     closed = {'build': 'make', 'clauses': {c: {**e, 'status': 'confirmed'} for c, e in LEDGER['clauses'].items()}}
     script = Script([MEDIUM, CLEAN], ledgers=[LEDGER, closed], exits={'t-f1': 1})
 
-    async def fix_session(name, prompt, sandbox):
+    async def fix_session(name, prompt, sandbox, limit=None):
         script.calls.append((name, sandbox, prompt))
         script.exits['t-f1'] = 0
         (run.repo / 'config.go').write_text('package main\n')
@@ -189,10 +190,10 @@ async def test_a_later_review_starts_from_the_ledger_with_the_rerun_the_changed_
 
     original = script.session
 
-    async def session(name, prompt, sandbox):
+    async def session(name, prompt, sandbox, limit=None):
         if name.startswith('fix-'):
             return await fix_session(name, prompt, sandbox)
-        return await original(name, prompt, sandbox)
+        return await original(name, prompt, sandbox, limit)
 
     script.run = run
     assert await loop.rounds(run, session, script.sandboxes()) == STOP
@@ -225,6 +226,65 @@ async def test_a_review_that_writes_no_ledger_goes_to_a_check(run):
     assert await go(run, script) == STOP
     assert script.names == ['review-1', 'review-1-check-1']
     assert 'no readable' in script.calls[1][2]
+
+
+async def test_clauses_a_review_left_unreviewed_get_another_review_with_no_fix(run):
+    (run.repo / 'SPEC.md').write_text('- C1: one.\n- C2: two.\n')
+    first = {'build': '', 'clauses': {'C1': {'status': 'confirmed', 'shown_by': 'reading'}}}
+    second = {'build': '', 'clauses': {**first['clauses'], 'C2': {'status': 'confirmed', 'shown_by': 'reading'}}}
+    script = Script([CLEAN, CLEAN], ledgers=[first, second])
+    assert await go(run, script) == STOP
+    assert script.names == ['review-1', 'review-2'], 'nothing to fix, so no fix session'
+    assert json.loads((run.archive / 'later-2.json').read_text())['unreviewed'] == ['C2']
+    assert 'no entry for yet: C2' in script.calls[1][2].replace('\n', ' ')
+
+
+async def test_a_check_session_is_told_the_clauses_that_share_a_failing_command(run):
+    shared = {'build': 'make', 'clauses': {
+        'L3': {'status': 'confirmed', 'shown_by': 'test', 'test': 't-all'},
+        'F1.AC2': {'status': 'broken', 'shown_by': 'test', 'test': 't-all'},
+        'C4': {'status': 'confirmed', 'shown_by': 'test', 'test': 't-c4'}}}
+    script = Script([MEDIUM] * 4, ledgers=[shared] * 4, exits={'t-all': 1})
+    await go(run, script)
+    check = script.calls[1][2].replace('\n', ' ')
+    assert 'run: L3.' in check and 'give each its own: F1.AC2.' in check
+
+
+async def test_a_review_is_given_its_own_time_limit(run):
+    script = Script([CLEAN])
+    limits = []
+    original = script.session
+
+    async def session(name, prompt, sandbox, limit=None):
+        limits.append((name, limit))
+        return await original(name, prompt, sandbox, limit)
+
+    script.run = run
+    await loop.rounds(run, session, script.sandboxes())
+    assert limits == [('review-1', loop.REVIEW_SECONDS)]
+    assert str(loop.REVIEW_SECONDS // 60) + ' minutes' in script.calls[0][2]
+
+
+def sessions_that_time_out(run, monkeypatch):
+    async def timeout(*, archive, run_id, name, prompt, backend, deadline):
+        return {'status': 'timeout'}
+
+    monkeypatch.setattr(loop, 'run_session', timeout)
+    monkeypatch.setattr(loop, 'SbxBackend', lambda *a, **k: None)
+
+
+async def test_a_review_stopped_at_its_own_limit_is_marked_and_the_run_goes_on(run, monkeypatch):
+    sessions_that_time_out(run, monkeypatch)
+    session = loop.live_session(run, 'r', deadline=time.time() + 3600)
+    await session('review-1', 'p', run.review_sandbox, limit=60)
+    assert (run.archive / 'review-1.capped').exists() and not run.timed_out.exists()
+
+
+async def test_a_session_stopped_at_the_runs_deadline_ends_the_run(run, monkeypatch):
+    sessions_that_time_out(run, monkeypatch)
+    session = loop.live_session(run, 'r', deadline=time.time() - 1)
+    await session('review-1', 'p', run.review_sandbox, limit=60)
+    assert run.timed_out.exists() and not (run.archive / 'review-1.capped').exists()
 
 
 async def test_a_reviewer_that_changes_nothing_leaves_no_trace(run):

@@ -48,9 +48,11 @@ you ran something, give one command that runs it again. It is run exactly as wri
 from any directory, with nothing set up first: it starts whatever it needs, finishes within
 300 seconds, and exits 0 if the requirement holds and non-zero if it does not. Give each
 clause a command of its own: if one script tests several clauses, call it with the clause as
-an argument, so that each command's exit status answers for that clause alone. Mark a test
-that runs inside the program's own code, rather than through its command line, files, MQTT,
-signals or socket, with "white_box": true. As JSON and nothing else:
+an argument, so that each command's exit status answers for that clause alone. Each command
+runs a test you wrote, kept under {review_dir}: the repository's own tests are the builder's
+account of its work, not evidence, so never give them, or a command that runs them, as a
+clause's test. Mark a test that runs inside the program's own code, rather than through its
+command line, files, MQTT, signals or socket, with "white_box": true. As JSON and nothing else:
 
 {"build": "go build -o {review_dir}/bin/heatctl .",
  "clauses": {"B9": {"status": "broken", "shown_by": "test", "test": "python3 {review_dir}/tests/relay.py B9", "saw": "...", "files": ["main.go"]},
@@ -58,3 +60,8 @@ signals or socket, with "white_box": true. As JSON and nothing else:
              "C4": {"status": "confirmed", "shown_by": "reading", "saw": "...", "files": ["control.go"]}}}
 
 "status" is "confirmed", "broken" or "not tested"; "shown_by" is "test" or "reading".
+
+Write the ledger and the result as you go, not only at the end: add each clause's entry as soon
+as you have shown it, and keep /tmp/heatctl-review.json current with what you have found so far.
+This session ends after {review_minutes} minutes, and what is written by then is what counts;
+a clause with no entry is taken as not reviewed.

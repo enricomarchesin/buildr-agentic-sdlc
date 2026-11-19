@@ -23,6 +23,8 @@
 #                           the ledger) did not fit four with the models tried
 #   HEATCTL_PULL            sandbox image pull policy, default never: every build of a version
 #                           runs on the same image. Use missing for the very first build.
+#   HEATCTL_REVIEW_TIMEOUT  seconds a single review session may run, inside the run's limit; default 9000.
+#                           A review stopped there leaves what it wrote, and the run goes on
 #   HEATCTL_FROM_REPO       start from an earlier run's repository instead of an empty one, and
 #                           skip the build session: for trying the review and fix rounds again.
 #                           Its committed history is copied; its SPEC.md must match SPEC.

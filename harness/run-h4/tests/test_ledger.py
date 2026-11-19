@@ -82,3 +82,13 @@ def test_challenges_are_confirmed_new_and_repeatable():
 def test_an_unreadable_ledger_is_none(tmp_path):
     (tmp_path / 'l.json').write_text('{"clauses": []}')
     assert ledger.load(tmp_path / 'l.json') is None and ledger.load(tmp_path / 'missing.json') is None
+
+
+def test_sharing_finds_the_clauses_on_the_same_command():
+    kept = {'clauses': {'A': {'test': 'x'}, 'B': {'test': 'x'}, 'C': {'test': 'y'}, 'D': {}}}
+    assert ledger.sharing(kept, ['A']) == {'B'} and ledger.sharing(kept, ['C']) == set()
+
+
+def test_missing_is_what_the_spec_has_and_the_ledger_does_not():
+    assert ledger.missing({'clauses': {'C1': {}}}, {'C1', 'C2', 'B1'}) == ['B1', 'C2']
+    assert ledger.missing(None, {'C1'}) == ['C1']
