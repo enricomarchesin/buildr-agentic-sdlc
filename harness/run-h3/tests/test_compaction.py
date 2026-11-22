@@ -3,6 +3,7 @@ clearing of old tool results is off for it. The other builders are as in H2."""
 
 from __future__ import annotations
 
+from context import CONTEXT_PROFILES
 from models import CONTEXT_WINDOWS, LOCAL_MODELS, SUMMARY_MODELS
 
 
@@ -42,16 +43,20 @@ def test_a_local_model_summarises_its_history_and_its_coder_does_not_clear_tool_
     from pydantic_ai_harness.step_persistence import StepPersistence
 
     for model in LOCAL_MODELS:
-        coder, step, summary, usage = _capabilities(monkeypatch, model)['capabilities']
+        coder, step, summary, usage, *guard = _capabilities(monkeypatch, model)['capabilities']
+        assert len(guard) == (1 if model in CONTEXT_PROFILES else 0)
         assert isinstance(coder, Coder) and not _contains(coder, ClearToolResults)
         # the step record goes before the summary, so what is saved is the summarised history
         assert isinstance(step, StepPersistence) and isinstance(summary, SummarizingCompaction)
         assert isinstance(usage, ReportContextUsage)
-        assert (summary.max_fraction, summary.keep_messages) == (0.9, 15)
+        profile = CONTEXT_PROFILES.get(model)
+        window = CONTEXT_WINDOWS[model]
+        assert (summary.max_fraction, summary.keep_messages) == (profile.compact_at(window) if profile else 0.9, 15)
+        assert summary.keep_tokens == (profile.keep_tokens if profile else None)
         assert summary.context_window == CONTEXT_WINDOWS[model] == usage.context_window
         assert summary.model.model_name == SUMMARY_MODELS[model]
         assert summary.model_settings == {
-            'max_tokens': 2000,
+            'max_tokens': profile.summary_limit if profile else 2000,
             'extra_body': {'chat_template_kwargs': {'enable_thinking': False}},
         }
         assert '{messages}' in summary.summary_prompt and 'Ruled out' in summary.summary_prompt

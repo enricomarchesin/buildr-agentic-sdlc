@@ -9,7 +9,9 @@ A session ends in one of four ways, and always leaves its record:
 
 A transient error of the model service, such as a stream that breaks halfway, does not end a
 session: it is retried from the last point the step log saved, up to three times. Claude Code does
-the same, which is why none of H0's builds died of one. Every retry is in the session's record.
+the same, which is why none of H0's builds died of one. Every retry is in the session's record. A reply
+that fills a small window does not end it either, for a model with a context profile: the session carries
+on from the same point with its history summarised, and the record lists each one.
 
 Kept, in the run's archive: `steps.db`, the framework's step log, written as the session goes, so a
 session still running can be followed and one that stops leaves what it did: every event, and the
@@ -42,6 +44,7 @@ from pydantic_ai.workspaces import WorkspaceBackend
 from pydantic_ai_harness.step_persistence import SqliteStepStore
 
 from agent import NO_LIMIT, make_agent
+from context import ContextFull
 
 TRANSIENT = (ModelRateLimitError, ModelUnavailableError, ModelServerError, ModelConnectionError, ModelRequestTimeout)
 """What the framework calls an error worth trying again. A rejected request, a bad key or an exhausted
@@ -109,12 +112,15 @@ async def run_session(
     status, error, messages = 'success', None, []
     history: list[ModelMessage] | None = None
     retries: list[str] = []
+    full_replies: list[str] = []
+    compact_first = False
     step_id = name
     try:
         while True:
             try:
                 with anyio.fail_after(max(deadline - time.time(), 0.001)):
-                    result = await make_agent(run=run_id, name=name, step_id=step_id, store=store).run(
+                    agent = make_agent(run=run_id, name=name, step_id=step_id, store=store, compact_first=compact_first)
+                    result = await agent.run(
                         prompt if history is None else None,
                         message_history=history,
                         conversation_id=name,
@@ -130,8 +136,15 @@ async def run_session(
                     raise
                 snapshot = await store.latest_snapshot(run_id=step_id, include_interrupted=True)
                 history = resumable(snapshot.messages) if snapshot else history
+                compact_first = compact_first and snapshot is None
                 step_id = f'{name}-retry-{len(retries)}'
                 await anyio.sleep(RETRY_AFTER[len(retries) - 1])
+            except ContextFull as exc:
+                full_replies.append(str(exc))
+                snapshot = await store.latest_snapshot(run_id=step_id, include_interrupted=True)
+                history = resumable(snapshot.messages) if snapshot else history
+                compact_first = True
+                step_id = f'{name}-full-{len(full_replies)}'
     except TimeoutError:
         status = 'timeout'
     except UsageLimitExceeded as exc:
@@ -150,6 +163,7 @@ async def run_session(
         'is_error': status != 'success',
         'error': error,
         'retries': retries,
+        **({'full_replies': full_replies} if full_replies else {}),
         'requests': usage.pop('requests'),
         'duration_ms': round((time.monotonic() - started) * 1000),
         'cost_usd': cost_usd(messages),

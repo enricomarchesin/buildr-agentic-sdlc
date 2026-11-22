@@ -30,30 +30,47 @@ from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_ai.providers.litellm import LiteLLMProvider
 from pydantic_ai.providers.zai import ZaiProvider
 
+from context import CONTEXT_PROFILES
+
 DEFAULT_MODEL = 'claude-sonnet-5-5'
 BETAS = 'interleaved-thinking-2025-05-14,effort-2025-11-24'
 """The two of Claude Code's beta features that change how the model behaves: thinking between tool calls, and
 effort. The rest of its list is about Claude Code's own features."""
 DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.get("USER", "")} -s heatctl-build -w'
 
-LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash')
+LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
+                'Inkling-2-Mini-fast:medium', 'Qwen3.6-35B-A3B-IQ4_XS:coding', 'Inkling-2-Mini:medium',
+                'Inkling-2-Mini:low')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
-machine by another engine with its own quantisation."""
+machine by another engine with its own quantisation, then Inkling 2 Mini with its drafter, Qwen 3.6 35B and Inkling 2
+Mini without the drafter, at medium and low thinking, trials outside episode 4's builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
     'halogen-qwen3.8-flash-next': 'halogen-qwen3.8-flash-next',
     'ds4-deepseek-v4-flash': 'ds4-deepseek-v4-flash',
+    'Inkling-2-Mini-fast:medium': 'Inkling-2-Mini-fast:nothink',
+    'Qwen3.6-35B-A3B-IQ4_XS:coding': 'Qwen3.6-35B-A3B-IQ4_XS:nothink',
+    'Inkling-2-Mini:medium': 'Inkling-2-Mini:nothink',
+    'Inkling-2-Mini:low': 'Inkling-2-Mini:low',  # `:nothink` answered baef's first summary with empty thinking blocks
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
-server that answers without thinking; the second and the third honour `enable_thinking: false` themselves."""
+server that answers without thinking, and so do Inkling's and Qwen 3.6's; the second and the third honour
+`enable_thinking: false` themselves."""
 
 CONTEXT_WINDOWS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 147_456,
     'Qwen3.8-27B-ISTA-f16kv:reasoning': 147_456,
     'halogen-qwen3.8-flash-next': 262_144,
     'ds4-deepseek-v4-flash': 126_000,
+    'Inkling-2-Mini-fast:medium': 53_248,
+    'Inkling-2-Mini-fast:nothink': 53_248,
+    'Qwen3.6-35B-A3B-IQ4_XS:coding': 100_000,
+    'Qwen3.6-35B-A3B-IQ4_XS:nothink': 100_000,
+    'Inkling-2-Mini:medium': 65_536,
+    'Inkling-2-Mini:low': 65_536,
+    'Inkling-2-Mini:nothink': 65_536,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -96,6 +113,16 @@ PROFILES = {
     # messages, so they are not merged.
     'ds4-deepseek-v4-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
                                                    {'context_window': context_window('ds4-deepseek-v4-flash')}),
+    # Inkling gets the same request shape as the 27B, the other model behind llama-swap with a thinking alias.
+    'Inkling-2-Mini-fast:medium': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini-fast:medium'),
+    'Inkling-2-Mini-fast:nothink': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini-fast:nothink'),
+    # Qwen 3.6 35B, with the framework's profile for the family. Its sampling is set by the two aliases.
+    'Qwen3.6-35B-A3B-IQ4_XS:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B-IQ4_XS:coding'),
+    'Qwen3.6-35B-A3B-IQ4_XS:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B-IQ4_XS:nothink'),
+    # Inkling without the drafter, on the same weights, with the larger window that leaves room for.
+    'Inkling-2-Mini:medium': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:medium'),
+    'Inkling-2-Mini:low': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:low'),
+    'Inkling-2-Mini:nothink': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:nothink'),
 }
 """The builders other than Claude, as the proxy names them, and the profile the framework uses for each: how
 the model takes tool schemas and how its reasoning goes back to it. DeepSeek and GLM get their makers' own,
@@ -148,6 +175,8 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
         return CLAUDE_SETTINGS
     if model not in FAMILIES:
         raise ValueError(f'{model} is not one of the builders H3 knows: claude-*, {", ".join(FAMILIES)}')
+    if model in CONTEXT_PROFILES:
+        return OpenAIChatModelSettings(max_tokens=CONTEXT_PROFILES[model].output_limit)
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
         return LOCAL_SETTINGS
     return OTHER_SETTINGS
