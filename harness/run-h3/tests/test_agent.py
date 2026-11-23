@@ -50,7 +50,7 @@ def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
     assert LOCAL_SETTINGS == {'max_tokens': 32_768}
     assert set(LOCAL_MODELS) == {'Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                                  'Inkling-2-Mini-fast:medium', 'Qwen3.6-35B-A3B-IQ4_XS:coding', 'Inkling-2-Mini:medium',
-                                 'Inkling-2-Mini:low'}
+                                 'Inkling-2-Mini:low', 'Qwen3.6-35B-A3B:coding'}
 
 
 def test_only_inkling_at_low_thinking_compacts_earlier():

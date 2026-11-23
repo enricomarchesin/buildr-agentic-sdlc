@@ -40,10 +40,11 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Inkling-2-Mini-fast:medium', 'Qwen3.6-35B-A3B-IQ4_XS:coding', 'Inkling-2-Mini:medium',
-                'Inkling-2-Mini:low')
+                'Inkling-2-Mini:low', 'Qwen3.6-35B-A3B:coding')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Inkling 2 Mini with its drafter, Qwen 3.6 35B and Inkling 2
-Mini without the drafter, at medium and low thinking, trials outside episode 4's builds."""
+Mini without the drafter, at medium and low thinking, and Qwen 3.6 35B with its full window, trials outside episode 4's
+builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
@@ -53,6 +54,7 @@ SUMMARY_MODELS = {
     'Qwen3.6-35B-A3B-IQ4_XS:coding': 'Qwen3.6-35B-A3B-IQ4_XS:nothink',
     'Inkling-2-Mini:medium': 'Inkling-2-Mini:nothink',
     'Inkling-2-Mini:low': 'Inkling-2-Mini:low',  # `:nothink` answered baef's first summary with empty thinking blocks
+    'Qwen3.6-35B-A3B:coding': 'Qwen3.6-35B-A3B:nothink',
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -71,6 +73,8 @@ CONTEXT_WINDOWS = {
     'Inkling-2-Mini:medium': 65_536,
     'Inkling-2-Mini:low': 65_536,
     'Inkling-2-Mini:nothink': 65_536,
+    'Qwen3.6-35B-A3B:coding': 262_144,
+    'Qwen3.6-35B-A3B:nothink': 262_144,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -123,6 +127,9 @@ PROFILES = {
     'Inkling-2-Mini:medium': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:medium'),
     'Inkling-2-Mini:low': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:low'),
     'Inkling-2-Mini:nothink': lambda: local_profile('inkling-2-mini', 'Inkling-2-Mini:nothink'),
+    # Qwen 3.6 35B in its IQ4_NL_XL quantisation, with the window its server gives it and no context profile.
+    'Qwen3.6-35B-A3B:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:coding'),
+    'Qwen3.6-35B-A3B:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:nothink'),
 }
 """The builders other than Claude, as the proxy names them, and the profile the framework uses for each: how
 the model takes tool schemas and how its reasoning goes back to it. DeepSeek and GLM get their makers' own,
