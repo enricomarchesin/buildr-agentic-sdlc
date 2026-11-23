@@ -37,6 +37,9 @@ def test_the_betas_that_change_the_models_behaviour_are_declared():
 def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
     assert settings_for('claude-sonnet-5-5') is SETTINGS
     for model in FAMILIES:
+        if model == 'Inkling-2-Mini:low':
+            assert settings_for(model) == {'max_tokens': 24_576}
+            continue
         local = model in LOCAL_MODELS or model in SUMMARY_MODELS.values()
         assert settings_for(model) is (LOCAL_SETTINGS if local else OTHER_SETTINGS)
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
@@ -45,7 +48,16 @@ def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
 def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
     # halogen caps max_tokens at 65,536 and defaults to 8,192 when none is sent; the proxy refuses reasoning_effort for it
     assert LOCAL_SETTINGS == {'max_tokens': 32_768}
-    assert set(LOCAL_MODELS) == {'Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash'}
+    assert set(LOCAL_MODELS) == {'Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
+                                 'Inkling-2-Mini-fast:medium', 'Qwen3.6-35B-A3B-IQ4_XS:coding', 'Inkling-2-Mini:medium',
+                                 'Inkling-2-Mini:low', 'Qwen3.6-35B-A3B:coding'}
+
+
+def test_only_inkling_at_low_thinking_compacts_earlier():
+    from agent import compaction_record
+
+    for model in LOCAL_MODELS:
+        assert compaction_record(model)['at'] == (0.7559 if model == 'Inkling-2-Mini:low' else 0.9)
 
 
 def test_a_model_h3_does_not_know_is_refused():
