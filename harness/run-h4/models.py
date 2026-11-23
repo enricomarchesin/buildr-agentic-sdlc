@@ -36,14 +36,16 @@ BETAS = 'interleaved-thinking-2025-05-14,effort-2025-11-24'
 effort. The rest of its list is about Claude Code's own features."""
 DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.get("USER", "")} -s heatctl-build -w'
 
-LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash')
+LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
+                'Qwen3.6-35B-A3B:coding')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
-machine by another engine with its own quantisation."""
+machine by another engine with its own quantisation, then Qwen 3.6 35B, a trial outside the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
     'halogen-qwen3.8-flash-next': 'halogen-qwen3.8-flash-next',
     'ds4-deepseek-v4-flash': 'ds4-deepseek-v4-flash',
+    'Qwen3.6-35B-A3B:coding': 'Qwen3.6-35B-A3B:nothink',
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -54,6 +56,8 @@ CONTEXT_WINDOWS = {
     'Qwen3.8-27B-ISTA-f16kv:reasoning': 147_456,
     'halogen-qwen3.8-flash-next': 262_144,
     'ds4-deepseek-v4-flash': 126_000,
+    'Qwen3.6-35B-A3B:coding': 262_144,
+    'Qwen3.6-35B-A3B:nothink': 262_144,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -96,6 +100,9 @@ PROFILES = {
     # messages, so they are not merged.
     'ds4-deepseek-v4-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
                                                    {'context_window': context_window('ds4-deepseek-v4-flash')}),
+    # Qwen 3.6 35B, with the window its server gives it, and the alias that writes its summaries.
+    'Qwen3.6-35B-A3B:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:coding'),
+    'Qwen3.6-35B-A3B:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:nothink'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
