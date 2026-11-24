@@ -38,10 +38,10 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
-                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
+                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
-Qwen 3.8 Flash Next in ISTA's IQ3_S, trials outside the counted builds."""
+Qwen 3.8 Flash Next in ISTA's IQ3_S, and Inkling 2 Mini in Unsloth's Q4, trials outside the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
@@ -50,6 +50,7 @@ SUMMARY_MODELS = {
     'Qwen3.6-35B-A3B:coding': 'Qwen3.6-35B-A3B:nothink',
     'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false` itself
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',  # so does this one
+    's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M',  # thinks even with `enable_thinking: false`
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -64,6 +65,7 @@ CONTEXT_WINDOWS = {
     'Qwen3.6-35B-A3B:nothink': 262_144,
     'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 262_144,
+    's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 1_010_000,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -113,6 +115,8 @@ PROFILES = {
     'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': lambda: local_profile('qwen3.8-27b', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'),
     # Qwen 3.8 Flash Next in ISTA's IQ3_S quantisation, with the framework's profile for the family.
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'),
+    # Inkling 2 Mini in Unsloth's Q4 quantisation, with the profile H3 gave Inkling.
+    's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': lambda: local_profile('inkling-2-mini', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -161,8 +165,9 @@ LOCAL_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT)
 default is read off its logged requests, not assumed."""
 
 
-LOCAL_EFFORT = ('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
-"""Local models with no alias that sets their thinking effort, so the request asks for it."""
+LOCAL_EFFORT = ('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M')
+"""Local models with no alias that sets their thinking effort, so the request asks for it. Inkling's template does not
+render it (the prompt's size is the same at every effort), yet `high` thought about twice as long as no effort sent."""
 LOCAL_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='medium')
 
 
