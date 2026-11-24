@@ -37,15 +37,19 @@ effort. The rest of its list is about Claude Code's own features."""
 DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.get("USER", "")} -s heatctl-build -w'
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
-                'Qwen3.6-35B-A3B:coding')
+                'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
+                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
-machine by another engine with its own quantisation, then Qwen 3.6 35B, a trial outside the counted builds."""
+machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
+Qwen 3.8 Flash Next in ISTA's IQ3_S, trials outside the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
     'halogen-qwen3.8-flash-next': 'halogen-qwen3.8-flash-next',
     'ds4-deepseek-v4-flash': 'ds4-deepseek-v4-flash',
     'Qwen3.6-35B-A3B:coding': 'Qwen3.6-35B-A3B:nothink',
+    'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false` itself
+    's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',  # so does this one
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -58,6 +62,8 @@ CONTEXT_WINDOWS = {
     'ds4-deepseek-v4-flash': 126_000,
     'Qwen3.6-35B-A3B:coding': 262_144,
     'Qwen3.6-35B-A3B:nothink': 262_144,
+    'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
+    's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 262_144,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -103,6 +109,10 @@ PROFILES = {
     # Qwen 3.6 35B, with the window its server gives it, and the alias that writes its summaries.
     'Qwen3.6-35B-A3B:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:coding'),
     'Qwen3.6-35B-A3B:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:nothink'),
+    # Qwen 3.8 27B in Unsloth's Q4 quantisation, with the framework's profile for the family.
+    'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': lambda: local_profile('qwen3.8-27b', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'),
+    # Qwen 3.8 Flash Next in ISTA's IQ3_S quantisation, with the framework's profile for the family.
+    's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -151,6 +161,11 @@ LOCAL_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT)
 default is read off its logged requests, not assumed."""
 
 
+LOCAL_EFFORT = ('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
+"""Local models with no alias that sets their thinking effort, so the request asks for it."""
+LOCAL_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='medium')
+
+
 def is_claude(model: str) -> bool:
     return model.startswith('claude-')
 
@@ -164,6 +179,8 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
         return CLAUDE_SETTINGS
     if model not in FAMILIES:
         raise ValueError(f'{model} is not one of the builders H4 knows: claude-*, {", ".join(FAMILIES)}')
+    if model in LOCAL_EFFORT:
+        return LOCAL_EFFORT_SETTINGS
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
         return LOCAL_SETTINGS
     if model in ONE_CALL_AT_A_TIME:
