@@ -38,10 +38,11 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
-                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M')
+                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
-Qwen 3.8 Flash Next in ISTA's IQ3_S, and Inkling 2 Mini in Unsloth's Q4, trials outside the counted builds."""
+Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, and the same 27B again with a 16-bit KV cache and its default thinking, trials outside
+the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
@@ -51,6 +52,7 @@ SUMMARY_MODELS = {
     'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false` itself
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',  # so does this one
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M',  # thinks even with `enable_thinking: false`
+    's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false`
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -66,6 +68,7 @@ CONTEXT_WINDOWS = {
     'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 262_144,
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 1_010_000,
+    's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -117,6 +120,8 @@ PROFILES = {
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'),
     # Inkling 2 Mini in Unsloth's Q4 quantisation, with the profile H3 gave Inkling.
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': lambda: local_profile('inkling-2-mini', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M'),
+    # The same 27B behind another alias: a 16-bit KV cache, thinking at the server's default, no thinking budget.
+    's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': lambda: local_profile('qwen3.8-27b', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -170,6 +175,11 @@ LOCAL_EFFORT = ('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-
 render it (the prompt's size is the same at every effort), yet `high` thought about twice as long as no effort sent."""
 LOCAL_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='medium')
 
+LOCAL_XHIGH = ('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',)
+"""Local models asked for `xhigh`: the server's default for this alias, which the author set (25 November 2026), sent so
+that the run's record shows it. On its server no effort sent renders the same prompt as `high` and `xhigh`."""
+LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
+
 
 def is_claude(model: str) -> bool:
     return model.startswith('claude-')
@@ -184,6 +194,8 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
         return CLAUDE_SETTINGS
     if model not in FAMILIES:
         raise ValueError(f'{model} is not one of the builders H4 knows: claude-*, {", ".join(FAMILIES)}')
+    if model in LOCAL_XHIGH:
+        return LOCAL_XHIGH_SETTINGS
     if model in LOCAL_EFFORT:
         return LOCAL_EFFORT_SETTINGS
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():

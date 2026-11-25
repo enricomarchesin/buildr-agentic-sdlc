@@ -39,7 +39,7 @@ def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
     assert settings_for('claude-sonnet-5-5') is SETTINGS
     for model in FAMILIES:
         local = model in LOCAL_MODELS or model in SUMMARY_MODELS.values()
-        expected = models.LOCAL_EFFORT_SETTINGS if model in models.LOCAL_EFFORT else LOCAL_SETTINGS if local else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS
+        expected = models.LOCAL_XHIGH_SETTINGS if model in models.LOCAL_XHIGH else models.LOCAL_EFFORT_SETTINGS if model in models.LOCAL_EFFORT else LOCAL_SETTINGS if local else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS
         assert settings_for(model) is expected
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
 
@@ -49,12 +49,14 @@ def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
     assert LOCAL_SETTINGS == {'max_tokens': 32_768}
     assert set(LOCAL_MODELS) == {'Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                                  'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
-                                 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M'}
+                                 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'}
 
 
 def test_a_local_model_with_no_effort_alias_asks_for_medium_within_the_local_limit():
     assert models.LOCAL_EFFORT_SETTINGS == {'max_tokens': 32_768, 'openai_reasoning_effort': 'medium'}
     assert set(models.LOCAL_EFFORT) <= set(LOCAL_MODELS)
+    assert models.LOCAL_XHIGH_SETTINGS == {'max_tokens': 32_768, 'openai_reasoning_effort': 'xhigh'}
+    assert set(models.LOCAL_XHIGH) <= set(LOCAL_MODELS)
 
 
 def test_a_model_h3_does_not_know_is_refused():
