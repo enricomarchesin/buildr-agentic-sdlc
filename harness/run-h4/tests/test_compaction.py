@@ -3,7 +3,7 @@ clearing of old tool results is off for it. The other builders are as in H2."""
 
 from __future__ import annotations
 
-from models import CONTEXT_WINDOWS, LOCAL_MODELS, SUMMARY_MODELS
+from models import COMPACT_AT_FOR, CONTEXT_WINDOWS, LOCAL_MODELS, SUMMARY_MODELS
 
 
 def _capabilities(monkeypatch, model):
@@ -47,7 +47,7 @@ def test_a_local_model_summarises_its_history_and_its_coder_does_not_clear_tool_
         # the step record goes before the summary, so what is saved is the summarised history
         assert isinstance(step, StepPersistence) and isinstance(summary, SummarizingCompaction)
         assert isinstance(usage, ReportContextUsage)
-        assert (summary.max_fraction, summary.keep_messages) == (0.9, 15)
+        assert (summary.max_fraction, summary.keep_messages) == (0.75 if model in COMPACT_AT_FOR else 0.9, 15)
         assert summary.context_window == CONTEXT_WINDOWS[model] == usage.context_window
         assert summary.model.model_name == SUMMARY_MODELS[model]
         assert summary.model_settings == {
@@ -98,3 +98,5 @@ def test_the_record_says_how_the_history_is_kept_in_the_window():
     assert record['source'] == 'summarising' and record['at'] == 0.9 and record['keep_messages'] == 15
     assert len(record['prompt_sha256']) == 64
     assert agent.compaction_record('glm-5.3')['source'].startswith('coder default')
+    # the xhigh model summarises early enough for a whole 65,536-token reply after the prompt
+    assert agent.compaction_record('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M')['at'] == 0.75

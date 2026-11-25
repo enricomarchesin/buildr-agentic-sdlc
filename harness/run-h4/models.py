@@ -178,7 +178,15 @@ LOCAL_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, o
 LOCAL_XHIGH = ('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',)
 """Local models asked for `xhigh`: the server's default for this alias, which the author set (25 November 2026), sent so
 that the run's record shows it. On its server no effort sent renders the same prompt as `high` and `xhigh`."""
-LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
+LOCAL_XHIGH_OUTPUT_LIMIT = 65_536
+"""The output limit for the xhigh model, thinking included: twice the other local models' 32,768. Its first plan at xhigh
+thought 31,607 tokens of a 31,779-token reply (`1895`, void), and with no thinking budget on the server a limit still
+stops a reply that never ends. The author's choice, 25 November 2026."""
+LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
+
+COMPACT_AT_FOR = {'s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS['s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M']}
+"""Models whose history is summarised earlier than the usual 90 % of the window: early enough that a reply of the whole
+output limit still fits after the prompt (0.75 for the xhigh model: 196,608 of 262,144)."""
 
 
 def is_claude(model: str) -> bool:

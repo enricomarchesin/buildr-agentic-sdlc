@@ -20,7 +20,7 @@ from pydantic_ai_harness.coder import _capability as coder_module
 from pydantic_ai_harness.compaction import ClearToolResults, ReportContextUsage, SummarizingCompaction
 from pydantic_ai_harness.step_persistence import StepPersistence, StepStore
 
-from models import LOCAL_MODELS, SUMMARY_MODELS, build_model, context_window, model_name, settings_for
+from models import COMPACT_AT_FOR, LOCAL_MODELS, SUMMARY_MODELS, build_model, context_window, model_name, settings_for
 
 NO_LIMIT = UsageLimits(request_limit=None)
 """The framework stops a run at 50 model requests unless told otherwise. H0's only limit is the
@@ -63,7 +63,12 @@ def make_coder() -> Coder:
 
 SUMMARY_PROMPT_FILE = Path(__file__).with_name('summary-prompt.txt')
 COMPACT_AT = 0.9
-"""A local model's history is summarised when it passes this share of the model's context window."""
+"""A local model's history is summarised when it passes this share of the model's context window, unless the model has
+its own share in `COMPACT_AT_FOR`."""
+
+
+def compact_at(model: str) -> float:
+    return COMPACT_AT_FOR.get(model, COMPACT_AT)
 KEEP_MESSAGES = 15
 """The newest messages that stay verbatim when the older ones are summarised."""
 SUMMARY_SETTINGS = {'max_tokens': 2000, 'extra_body': {'chat_template_kwargs': {'enable_thinking': False}}}
@@ -89,7 +94,7 @@ def compaction(*, run: str, name: str, model: str) -> SummarizingCompaction:
     `SUMMARY_MODELS`) and its requests carry their own session tag, `<session>-summary`."""
     return SummarizingCompaction(
         model=build_model(run=run, session=f'{name}-summary', model=SUMMARY_MODELS[model]),
-        max_fraction=COMPACT_AT,
+        max_fraction=compact_at(model),
         keep_messages=KEEP_MESSAGES,
         summary_prompt=SUMMARY_PROMPT_FILE.read_text(),
         model_settings=SUMMARY_SETTINGS,
@@ -103,7 +108,7 @@ def compaction_record(model: str) -> dict[str, object]:
         return {'source': 'coder default: tool results cleared at 70 % of the framework\'s assumed window'}
     return {
         'source': 'summarising',
-        'at': COMPACT_AT,
+        'at': compact_at(model),
         'keep_messages': KEEP_MESSAGES,
         'context_window': context_window(model),
         'summary_model': SUMMARY_MODELS[model],

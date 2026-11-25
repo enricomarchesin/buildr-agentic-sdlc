@@ -55,7 +55,7 @@ def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
 def test_a_local_model_with_no_effort_alias_asks_for_medium_within_the_local_limit():
     assert models.LOCAL_EFFORT_SETTINGS == {'max_tokens': 32_768, 'openai_reasoning_effort': 'medium'}
     assert set(models.LOCAL_EFFORT) <= set(LOCAL_MODELS)
-    assert models.LOCAL_XHIGH_SETTINGS == {'max_tokens': 32_768, 'openai_reasoning_effort': 'xhigh'}
+    assert models.LOCAL_XHIGH_SETTINGS == {'max_tokens': 65_536, 'openai_reasoning_effort': 'xhigh'}
     assert set(models.LOCAL_XHIGH) <= set(LOCAL_MODELS)
 
 
