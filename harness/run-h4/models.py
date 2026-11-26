@@ -38,11 +38,11 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
-                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M')
+                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
-Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, and the same 27B again with a 16-bit KV cache and its default thinking, trials outside
-the counted builds."""
+Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, and ISTA's IQ3_S of
+the 27B with the same settings, trials outside the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
@@ -53,6 +53,7 @@ SUMMARY_MODELS = {
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',  # so does this one
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M',  # thinks even with `enable_thinking: false`
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false`
+    's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S',  # so does this one
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -69,6 +70,7 @@ CONTEXT_WINDOWS = {
     's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 262_144,
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 1_010_000,
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
+    's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': 262_144,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -122,6 +124,8 @@ PROFILES = {
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': lambda: local_profile('inkling-2-mini', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M'),
     # The same 27B behind another alias: a 16-bit KV cache, thinking at the server's default, no thinking budget.
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': lambda: local_profile('qwen3.8-27b', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'),
+    # ISTA's IQ3_S of the 27B, served as the one above: a 16-bit KV cache, thinking at xhigh.
+    's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-27b', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -175,7 +179,7 @@ LOCAL_EFFORT = ('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-
 render it (the prompt's size is the same at every effort), yet `high` thought about twice as long as no effort sent."""
 LOCAL_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_OUTPUT_LIMIT, openai_reasoning_effort='medium')
 
-LOCAL_XHIGH = ('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',)
+LOCAL_XHIGH = ('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S')
 """Local models asked for `xhigh`: the server's default for this alias, which the author set (25 November 2026), sent so
 that the run's record shows it. On its server no effort sent renders the same prompt as `high` and `xhigh`."""
 LOCAL_XHIGH_OUTPUT_LIMIT = 65_536
@@ -184,7 +188,7 @@ thought 31,607 tokens of a 31,779-token reply (`1895`, void), and with no thinki
 stops a reply that never ends. The author's choice, 25 November 2026."""
 LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
 
-COMPACT_AT_FOR = {'s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS['s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M']}
+COMPACT_AT_FOR = {model: 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS[model] for model in LOCAL_XHIGH}
 """Models whose history is summarised earlier than the usual 90 % of the window: early enough that a reply of the whole
 output limit still fits after the prompt (0.75 for the xhigh model: 196,608 of 262,144)."""
 

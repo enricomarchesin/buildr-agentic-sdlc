@@ -47,7 +47,7 @@ def test_a_local_model_summarises_its_history_and_its_coder_does_not_clear_tool_
         # the step record goes before the summary, so what is saved is the summarised history
         assert isinstance(step, StepPersistence) and isinstance(summary, SummarizingCompaction)
         assert isinstance(usage, ReportContextUsage)
-        assert (summary.max_fraction, summary.keep_messages) == (0.75 if model in COMPACT_AT_FOR else 0.9, 15)
+        assert (summary.max_fraction, summary.keep_messages) == (COMPACT_AT_FOR.get(model, 0.9), 15)
         assert summary.context_window == CONTEXT_WINDOWS[model] == usage.context_window
         assert summary.model.model_name == SUMMARY_MODELS[model]
         assert summary.model_settings == {
