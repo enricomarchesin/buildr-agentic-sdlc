@@ -38,11 +38,11 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
-                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S')
+                's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S', 's256/strata/hy4-flash-sq-128')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
-Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, and ISTA's IQ3_S of
-the 27B with the same settings, trials outside the counted builds."""
+Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
+the 27B with the same settings, and Hunyuan 4 Flash served by Strata, trials outside the counted builds."""
 
 SUMMARY_MODELS = {
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': 'Qwen3.8-27B-ISTA-f16kv:reasoning',
@@ -54,6 +54,7 @@ SUMMARY_MODELS = {
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M',  # thinks even with `enable_thinking: false`
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',  # honours `enable_thinking: false`
     's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S',  # so does this one
+    's256/strata/hy4-flash-sq-128': 's256/strata/hy4-flash-sq-128',  # and this one
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -71,6 +72,7 @@ CONTEXT_WINDOWS = {
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 1_010_000,
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
     's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': 262_144,
+    's256/strata/hy4-flash-sq-128': 524_288,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -126,6 +128,8 @@ PROFILES = {
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': lambda: local_profile('qwen3.8-27b', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M'),
     # ISTA's IQ3_S of the 27B, served as the one above: a 16-bit KV cache, thinking at xhigh.
     's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-27b', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S'),
+    # Hunyuan 4 Flash served by Strata on the author's machine: the cloud model's profile, with its window.
+    's256/strata/hy4-flash-sq-128': lambda: merge_profile(LiteLLMProvider.model_profile('hy4-flash'), {'context_window': context_window('s256/strata/hy4-flash-sq-128')}),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -188,7 +192,13 @@ thought 31,607 tokens of a 31,779-token reply (`1895`, void), and with no thinki
 stops a reply that never ends. The author's choice, 25 November 2026."""
 LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
 
-COMPACT_AT_FOR = {model: 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS[model] for model in LOCAL_XHIGH}
+LOCAL_64K = ('s256/strata/hy4-flash-sq-128',)
+"""Local models asked for medium effort with the xhigh models' output limit. Hunyuan 4 Flash on Strata renders no effort
+(the same prompt at every one) and thought about as long at each on a small question (25 November 2026), so medium is
+what is asked and the server's default is what it gets."""
+LOCAL_64K_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='medium')
+
+COMPACT_AT_FOR = {model: 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS[model] for model in LOCAL_XHIGH + LOCAL_64K}
 """Models whose history is summarised earlier than the usual 90 % of the window: early enough that a reply of the whole
 output limit still fits after the prompt (0.75 for the xhigh model: 196,608 of 262,144)."""
 
@@ -208,6 +218,8 @@ def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings
         raise ValueError(f'{model} is not one of the builders H4 knows: claude-*, {", ".join(FAMILIES)}')
     if model in LOCAL_XHIGH:
         return LOCAL_XHIGH_SETTINGS
+    if model in LOCAL_64K:
+        return LOCAL_64K_SETTINGS
     if model in LOCAL_EFFORT:
         return LOCAL_EFFORT_SETTINGS
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
