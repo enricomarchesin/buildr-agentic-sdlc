@@ -74,7 +74,7 @@ CONTEXT_WINDOWS = {
     's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M': 1_010_000,
     's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M': 262_144,
     's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S': 262_144,
-    's256/strata/hy4-flash-sq-128': 524_288,
+    's256/strata/hy4-flash-sq-128': 262_144,  # 524,288 for 9d3a; the author cut Strata's window to 256k on 27 November 2026
     's256/strata/unsloth-ud-q6_k_xl': 524_288,
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
