@@ -73,6 +73,15 @@ KEEP_MESSAGES = 15
 """The newest messages that stay verbatim when the older ones are summarised."""
 SUMMARY_SETTINGS = {'max_tokens': 2000, 'extra_body': {'chat_template_kwargs': {'enable_thinking': False}}}
 """The summary call: at most 2,000 tokens, and without thinking where the server honours the request."""
+NO_THINK_SUMMARIES = ('s256/strata/hy4-flash-sq-128',)
+"""Models whose summaries also ask `reasoning_effort: no_think`: Hy4-Flash's model card gives it `high` (the default) and
+`no_think`, which Strata honours (27 November 2026, the author's choice for its summaries)."""
+
+
+def summary_settings(model: str) -> dict[str, object]:
+    if model in NO_THINK_SUMMARIES:
+        return {**SUMMARY_SETTINGS, 'extra_body': {**SUMMARY_SETTINGS['extra_body'], 'reasoning_effort': 'no_think'}}
+    return SUMMARY_SETTINGS
 
 
 def without_clearing(coder: Coder) -> Coder:
@@ -97,7 +106,7 @@ def compaction(*, run: str, name: str, model: str) -> SummarizingCompaction:
         max_fraction=compact_at(model),
         keep_messages=KEEP_MESSAGES,
         summary_prompt=SUMMARY_PROMPT_FILE.read_text(),
-        model_settings=SUMMARY_SETTINGS,
+        model_settings=summary_settings(SUMMARY_MODELS[model]),
         context_window=context_window(model),
     )
 
@@ -112,7 +121,7 @@ def compaction_record(model: str) -> dict[str, object]:
         'keep_messages': KEEP_MESSAGES,
         'context_window': context_window(model),
         'summary_model': SUMMARY_MODELS[model],
-        'summary_settings': SUMMARY_SETTINGS,
+        'summary_settings': summary_settings(SUMMARY_MODELS[model]),
         'prompt_sha256': hashlib.sha256(SUMMARY_PROMPT_FILE.read_bytes()).hexdigest(),
     }
 

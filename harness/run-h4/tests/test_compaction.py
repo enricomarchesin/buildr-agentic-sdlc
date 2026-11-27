@@ -50,9 +50,10 @@ def test_a_local_model_summarises_its_history_and_its_coder_does_not_clear_tool_
         assert (summary.max_fraction, summary.keep_messages) == (COMPACT_AT_FOR.get(model, 0.9), 15)
         assert summary.context_window == CONTEXT_WINDOWS[model] == usage.context_window
         assert summary.model.model_name == SUMMARY_MODELS[model]
+        no_think = {'reasoning_effort': 'no_think'} if model == 's256/strata/hy4-flash-sq-128' else {}
         assert summary.model_settings == {
             'max_tokens': 2000,
-            'extra_body': {'chat_template_kwargs': {'enable_thinking': False}},
+            'extra_body': {'chat_template_kwargs': {'enable_thinking': False}, **no_think},
         }
         assert '{messages}' in summary.summary_prompt and 'Ruled out' in summary.summary_prompt
 

@@ -223,7 +223,22 @@ def model_name(model: str | None = None) -> str:
     return model or os.environ.get('HEATCTL_MODEL', DEFAULT_MODEL)
 
 
+THINKING_BUDGET_SETTING = 'HEATCTL_THINKING_BUDGET'
+"""Set to a number of tokens, every request of a model other than Claude asks the server to end its thinking there
+(`thinking_token_budget`). Strata honours it per request: Hunyuan 4 Flash thought 318 tokens with a budget of 300
+against 2,862 without (27 November 2026). Hy4-Flash's `reasoning_effort` has only `high` and `no_think`; this is how a
+run asks for less thinking than the server's own cap. Unset, the server's cap alone."""
+
+
 def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings:
+    settings = base_settings_for(model)
+    budget = os.environ.get(THINKING_BUDGET_SETTING)
+    if budget and not is_claude(model):
+        settings = OpenAIChatModelSettings(**settings, extra_body={**(settings.get('extra_body') or {}), 'thinking_token_budget': int(budget)})
+    return settings
+
+
+def base_settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings:
     if is_claude(model):
         return CLAUDE_SETTINGS
     if model not in FAMILIES:

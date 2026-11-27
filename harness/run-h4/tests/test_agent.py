@@ -140,3 +140,20 @@ def test_luna_is_asked_for_one_tool_call_at_a_time():
     # streamed, its parallel calls arrive with empty arguments through the proxy
     assert models.settings_for('gpt-6-luna')['parallel_tool_calls'] is False
     assert 'parallel_tool_calls' not in models.settings_for('glm-5.3')
+
+
+def test_a_thinking_budget_is_asked_on_every_request_when_set(monkeypatch):
+    model = 's256/strata/hy4-flash-sq-128'
+    monkeypatch.delenv(models.THINKING_BUDGET_SETTING, raising=False)
+    assert 'extra_body' not in settings_for(model)
+    monkeypatch.setenv(models.THINKING_BUDGET_SETTING, '16384')
+    assert settings_for(model)['extra_body'] == {'thinking_token_budget': 16384}
+    assert settings_for(model)['max_tokens'] == 65_536
+    assert 'thinking_token_budget' not in settings_for('claude-sonnet-5-5')['extra_body']
+
+
+def test_hy4_summaries_ask_no_think():
+    import agent
+    assert agent.summary_settings('s256/strata/hy4-flash-sq-128')['extra_body'] == {
+        'chat_template_kwargs': {'enable_thinking': False}, 'reasoning_effort': 'no_think'}
+    assert agent.summary_settings('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M') == agent.SUMMARY_SETTINGS
