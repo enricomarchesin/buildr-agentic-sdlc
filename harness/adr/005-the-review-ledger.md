@@ -3,7 +3,7 @@
 Version: H4
 Axis: control
 Date: 2026-11-18
-Status: proposed
+Status: accepted
 
 ## Context
 
@@ -131,4 +131,4 @@ stops a later round from forgetting what an earlier one knew.
 - Spec: `spec/SPEC.md`, version 1.0
 - Expectations touched: none changed for this version
 - Post:
-- Deep dive:
+- Deep dive: https://buildr.zone/episodes/05-what-the-review-misses/
