@@ -69,7 +69,10 @@ ways.
 - **The stop.** The loop ends after the first review that leaves nothing broken or not tested, after
   five fix rounds, or at the run's limit: six hours, eight for the local model.
 - **The counted runs**: four builds of H2 and H3, each continued from a copy of its graded code and
-  reviewed and fixed by the model that built it, one run each, on commit `427231b`. Two trial runs
+  reviewed and fixed by the model that built it, one run each, on commit `427231b`. One, `f3b9`, is
+  one of the five builds ADR 004 set aside for running on the framework's default instructions; it
+  is not among H3's 12. Four of the nine builds in the Symptom are from that set too: a review is
+  read the same whatever instructions the builder had. Two trial runs
   on a fifth build came first and shaped the version: a ledger command is now said to run as
   written, by `sh`, from any directory, after 53 of one review's 63 were paths to scripts that
   were not executable.
