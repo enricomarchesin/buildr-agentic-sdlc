@@ -203,10 +203,10 @@ stops a reply that never ends. The author's choice, 25 November 2026."""
 LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
 
 LOCAL_64K = ('s256/strata/hy4-flash-sq-128',)
-"""Local models asked for medium effort with the xhigh models' output limit. Hunyuan 4 Flash on Strata renders no effort
-(the same prompt at every one) and thought about as long at each on a small question (25 November 2026), so medium is
-what is asked and the server's default is what it gets."""
-LOCAL_64K_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='medium')
+"""Local models asked for high effort with the xhigh models' output limit. Hunyuan 4 Flash knows `high`, its default, and
+`no_think`. Until 2 December 2026 `medium` was asked, which it does not have: on Strata it rendered the same prompt and
+thought about as long on a small question (25 November 2026), so the default was what it got."""
+LOCAL_64K_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='high')
 
 LOCAL_64K_SERVER_EFFORT = ('s256/strata/unsloth-ud-q6_k_xl', 's256/strata/Qwen3.8-Flash-Next IQ3_S')
 """Local models sent no effort at all, so the server's default decides (the author's choice for Flash Next Q6 on Strata,
