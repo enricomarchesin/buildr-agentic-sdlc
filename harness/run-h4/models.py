@@ -116,6 +116,9 @@ PROFILES = {
     'mimo-v2.6-pro': lambda: LiteLLMProvider.model_profile('mimo-v2.6-pro'),
     # The two families' smaller models, added after the six were built, each with its family's profile.
     'glm-5.3-flash': lambda: ZaiProvider.model_profile('glm-5.3-flash'),
+    # GLM 5.4, on the proxy since 2 December 2026, with the profile and settings of GLM 5.3 (the author's choice). The
+    # framework knows 5.3's window by its name and would assume 200,000 for 5.4, so 5.3's is given; the proxy lists none.
+    'glm-5.4': lambda: merge_profile(ZaiProvider.model_profile('glm-5.3'), {'context_window': 1_000_000}),
     'mimo-v2.6-flash': lambda: LiteLLMProvider.model_profile('mimo-v2.6-flash'),
     # The two local models of H3, as the proxy names them, both Qwen 3.8, with the framework's profile for the family.
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': lambda: local_profile('qwen3.8-27b', 'Qwen3.8-27B-ISTA-f16kv:thinking-medium'),
