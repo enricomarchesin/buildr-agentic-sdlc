@@ -39,13 +39,15 @@ DEFAULT_KEY_COMMAND = f'/usr/bin/security find-generic-password -a {os.environ.g
 LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash-next', 'ds4-deepseek-v4-flash',
                 'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
                 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S', 's256/strata/hy4-flash-sq-128', 's256/strata/unsloth-ud-q6_k_xl',
-                's256/strata/Qwen3.8-Flash-Next IQ3_S', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
+                's256/strata/Qwen3.8-Flash-Next IQ3_S', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
+                's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
 the 27B with the same settings, Hunyuan 4 Flash served by Strata, and Qwen 3.8 Flash Next in Unsloth's UD-Q6_K_XL on Strata,
 and the same Flash Next in ISTA's IQ3_S on Strata (30 November 2026), and on Splash under the name the proxy gave it on
 2 December 2026,
+and Ornith 1.5 122B in Unsloth's UD-Q4_K_XL on Splash (3 December 2026),
 trials outside the counted builds."""
 
 SUMMARY_MODELS = {
@@ -62,6 +64,7 @@ SUMMARY_MODELS = {
     's256/strata/unsloth-ud-q6_k_xl': 's256/strata/unsloth-ud-q6_k_xl',  # and this one
     's256/strata/Qwen3.8-Flash-Next IQ3_S': 's256/strata/Qwen3.8-Flash-Next IQ3_S',  # and this one (probed 30 November 2026)
     's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',  # the Splash model above under another name
+    's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL',  # honours `enable_thinking: false` (probed 3 December 2026)
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -83,6 +86,7 @@ CONTEXT_WINDOWS = {
     's256/strata/unsloth-ud-q6_k_xl': 524_288,
     's256/strata/Qwen3.8-Flash-Next IQ3_S': 524_288,  # by the author, 30 November 2026; the proxy lists none
     's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': 262_144,  # Splash's context length as the author set it, 2 December 2026; the proxy lists none
+    's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': 262_144,  # by the author, 3 December 2026; the proxy lists none
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -120,6 +124,9 @@ PROFILES = {
     # framework knows 5.3's window by its name and would assume 200,000 for 5.4, so 5.3's is given; the proxy lists none.
     'glm-5.4': lambda: merge_profile(ZaiProvider.model_profile('glm-5.3'), {'context_window': 1_000_000}),
     'mimo-v2.6-flash': lambda: LiteLLMProvider.model_profile('mimo-v2.6-flash'),
+    # SubQ's Savant 1.4, on the proxy since 2 December 2026. The framework has no profile for its maker, so it gets the
+    # one OpenAI-compatible endpoints share, with the window its maker's page gives; the proxy lists none.
+    'subq-savant-1.4': lambda: merge_profile(LiteLLMProvider.model_profile('subq-savant-1.4'), {'context_window': 4_000_000}),
     # The two local models of H3, as the proxy names them, both Qwen 3.8, with the framework's profile for the family.
     'Qwen3.8-27B-ISTA-f16kv:thinking-medium': lambda: local_profile('qwen3.8-27b', 'Qwen3.8-27B-ISTA-f16kv:thinking-medium'),
     'Qwen3.8-27B-ISTA-f16kv:reasoning': lambda: local_profile('qwen3.8-27b', 'Qwen3.8-27B-ISTA-f16kv:reasoning'),
@@ -147,6 +154,9 @@ PROFILES = {
     's256/strata/unsloth-ud-q6_k_xl': lambda: local_profile('qwen3.8-flash-next', 's256/strata/unsloth-ud-q6_k_xl'),
     's256/strata/Qwen3.8-Flash-Next IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/strata/Qwen3.8-Flash-Next IQ3_S'),
     's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'),
+    # Ornith 1.5 122B in Unsloth's UD-Q4_K_XL, served by Splash. The framework has no profile for its family, so it gets
+    # what Inkling got: the local models' profile, one system message and its real window.
+    's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': lambda: local_profile('ornith-1.5-122b', 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL'),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -183,6 +193,13 @@ ONE_CALL_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reas
 model's service makes of it is read off its logged requests, not assumed."""
 
 
+HIGH_EFFORT = ('subq-savant-1.4',)
+"""Cloud models asked for high effort where the others get medium. Savant always reasons and its maker's page lists
+`low`, `high` (its default) and `max`: no `medium`. Through the proxy `medium` is answered all the same (2 December
+2026), but what it is taken as is not known, so the default is asked by name. No temperature is sent, as for every
+builder: Savant samples at 1 and refuses another value."""
+HIGH_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reasoning_effort='high')
+
 LOCAL_OUTPUT_LIMIT = 32_768
 """The author's limit for the local models, 32k: within what both allow (halogen caps `max_tokens` at 65,536 and
 defaults to 8,192, so a limit is always sent; the other model's whole context is 147,456 tokens). Lower than the
@@ -216,12 +233,14 @@ thought about as long on a small question (25 November 2026), so the default was
 LOCAL_64K_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='high')
 
 LOCAL_64K_SERVER_EFFORT = ('s256/strata/unsloth-ud-q6_k_xl', 's256/strata/Qwen3.8-Flash-Next IQ3_S',
-                           's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S')
+                           's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
+                           's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL')
 """Local models sent no effort at all, so the server's default decides (the author's choice for Flash Next Q6 on Strata,
 26 November 2026: every setting left to Strata's defaults; there no effort renders the same prompt as high and xhigh),
 within the xhigh models' output limit. The third is Flash Next on Splash as the author set it on 2 December 2026: thinking
 medium with a 32,768-token budget on the server, so no effort is sent and a reply has room for the budget and an answer
-(the same model's older name above asks `medium` within 32,768 output)."""
+(the same model's older name above asks `medium` within 32,768 output). The fourth is Ornith 1.5 122B on Splash: its
+template renders no effort (the same prompt size at every one, 3 December 2026) and it thinks by default."""
 LOCAL_64K_SERVER_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT)
 
 COMPACT_AT_FOR = {model: 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS[model]
@@ -268,6 +287,8 @@ def base_settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSet
         return LOCAL_EFFORT_SETTINGS
     if model in LOCAL_MODELS or model in SUMMARY_MODELS.values():
         return LOCAL_SETTINGS
+    if model in HIGH_EFFORT:
+        return HIGH_EFFORT_SETTINGS
     if model in ONE_CALL_AT_A_TIME:
         return ONE_CALL_SETTINGS
     return OTHER_SETTINGS
