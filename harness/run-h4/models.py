@@ -116,6 +116,8 @@ PROFILES = {
     'gemini-4-carbon': lambda: LiteLLMProvider.model_profile('google/gemini-4-carbon'),
     # Gemini 4 Neon, with Carbon's handling: Google's profile by its name, and the settings every cloud builder gets.
     'gemini-4-neon': lambda: LiteLLMProvider.model_profile('google/gemini-4-neon'),
+    # Gemini 4 Hydrogen, on the proxy since 3 December 2026, the same way.
+    'gemini-4-hydrogen': lambda: LiteLLMProvider.model_profile('google/gemini-4-hydrogen'),
     # The maker's own name for this model is `deepseek-flash`, whose model version is DeepSeek-V4.1-Flash-1017.
     'deepseek-v4.1-flash-1017': lambda: DeepSeekProvider.model_profile('deepseek-flash'),
     'glm-5.3': lambda: ZaiProvider.model_profile('glm-5.3'),
