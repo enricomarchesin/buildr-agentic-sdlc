@@ -114,6 +114,8 @@ def local_profile(name: str, model: str) -> OpenAIModelProfile:
 PROFILES = {
     'gpt-6-luna': lambda: LiteLLMProvider.model_profile('openai/gpt-6-luna'),
     'gemini-4-carbon': lambda: LiteLLMProvider.model_profile('google/gemini-4-carbon'),
+    # Gemini 4 Neon, with Carbon's handling: Google's profile by its name, and the settings every cloud builder gets.
+    'gemini-4-neon': lambda: LiteLLMProvider.model_profile('google/gemini-4-neon'),
     # The maker's own name for this model is `deepseek-flash`, whose model version is DeepSeek-V4.1-Flash-1017.
     'deepseek-v4.1-flash-1017': lambda: DeepSeekProvider.model_profile('deepseek-flash'),
     'glm-5.3': lambda: ZaiProvider.model_profile('glm-5.3'),
