@@ -73,7 +73,7 @@ KEEP_MESSAGES = 15
 """The newest messages that stay verbatim when the older ones are summarised."""
 SUMMARY_SETTINGS = {'max_tokens': 2000, 'extra_body': {'chat_template_kwargs': {'enable_thinking': False}}}
 """The summary call: at most 2,000 tokens, and without thinking where the server honours the request."""
-NO_THINK_SUMMARIES = ('s256/strata/hy4-flash-sq-128',)
+NO_THINK_SUMMARIES = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash')
 """Models whose summaries also ask `reasoning_effort: no_think`: Hy4-Flash's model card gives it `high` (the default) and
 `no_think`, which Strata honours (27 November 2026, the author's choice for its summaries)."""
 
