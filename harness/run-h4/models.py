@@ -41,7 +41,7 @@ LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash
                 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S', 's256/strata/hy4-flash-sq-128', 's256/strata/unsloth-ud-q6_k_xl',
                 's256/strata/Qwen3.8-Flash-Next IQ3_S', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
-                's256/strata/hy4-flash')
+                's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
@@ -50,6 +50,7 @@ and the same Flash Next in ISTA's IQ3_S on Strata (30 November 2026), and on Spl
 2 December 2026,
 and Ornith 1.5 122B in Unsloth's UD-Q4_K_XL on Splash (3 December 2026), and Qwen 4 35B-A3B on Splash (4 December 2026),
 and Hunyuan 4 Flash on Strata under the name the proxy gave it on 5 December 2026,
+and Flash Next Q6 on Strata under its new name of the same day,
 trials outside the counted builds."""
 
 SUMMARY_MODELS = {
@@ -69,6 +70,7 @@ SUMMARY_MODELS = {
     's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL',  # honours `enable_thinking: false` (probed 3 December 2026)
     's256/splash/qwen4-35b-a3b': 's256/splash/qwen4-35b-a3b',  # honours `enable_thinking: false` (probed 4 December 2026)
     's256/strata/hy4-flash': 's256/strata/hy4-flash',  # the Strata model above under its new name
+    's256/strata/qwen3.8-flash-next-q6': 's256/strata/qwen3.8-flash-next-q6',  # Flash Next Q6 on Strata under its new name
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -93,6 +95,7 @@ CONTEXT_WINDOWS = {
     's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': 262_144,  # by the author, 3 December 2026; the proxy lists none
     's256/splash/qwen4-35b-a3b': 1_048_576,  # by the author, 4 December 2026, as the proxy lists it
     's256/strata/hy4-flash': 262_144,  # taken as the older name's; the proxy lists none (5 December 2026)
+    's256/strata/qwen3.8-flash-next-q6': 524_288,  # taken as the older name's (`s256/strata/unsloth-ud-q6_k_xl`); the proxy lists none (5 December 2026)
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -162,6 +165,7 @@ PROFILES = {
     's256/strata/hy4-flash-sq-128': lambda: merge_profile(LiteLLMProvider.model_profile('hy4-flash'), {'context_window': context_window('s256/strata/hy4-flash-sq-128')}),
     's256/strata/hy4-flash': lambda: merge_profile(LiteLLMProvider.model_profile('hy4-flash'), {'context_window': context_window('s256/strata/hy4-flash')}),
     # Qwen 3.8 Flash Next in Unsloth's UD-Q6_K_XL, served by Strata, with the framework's profile for the family.
+    's256/strata/qwen3.8-flash-next-q6': lambda: local_profile('qwen3.8-flash-next', 's256/strata/qwen3.8-flash-next-q6'),
     's256/strata/unsloth-ud-q6_k_xl': lambda: local_profile('qwen3.8-flash-next', 's256/strata/unsloth-ud-q6_k_xl'),
     's256/strata/Qwen3.8-Flash-Next IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/strata/Qwen3.8-Flash-Next IQ3_S'),
     's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S': lambda: local_profile('qwen3.8-flash-next', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'),
@@ -245,7 +249,7 @@ LOCAL_64K = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash')
 thought about as long on a small question (25 November 2026), so the default was what it got."""
 LOCAL_64K_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='high')
 
-LOCAL_64K_SERVER_EFFORT = ('s256/strata/unsloth-ud-q6_k_xl', 's256/strata/Qwen3.8-Flash-Next IQ3_S',
+LOCAL_64K_SERVER_EFFORT = ('s256/strata/unsloth-ud-q6_k_xl', 's256/strata/qwen3.8-flash-next-q6', 's256/strata/Qwen3.8-Flash-Next IQ3_S',
                            's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
                            's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL')
 """Local models sent no effort at all, so the server's default decides (the author's choice for Flash Next Q6 on Strata,
