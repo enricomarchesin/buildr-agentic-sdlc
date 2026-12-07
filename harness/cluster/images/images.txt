@@ -1,0 +1,3 @@
+localhost:30500/heatctl/grading-step:2026-12-02.1 sha256:6490e00941322df10deacb24e4b4baabf67ca597a228271af4fe58ec8972f39c deleted-from-the-registry-2026-12-02
+localhost:30500/heatctl/orchestrator:2026-12-02.1 sha256:6110a034aeece6437e21190d68001b2ea6cd73e4591bc66fd78c02e02616429a
+localhost:30500/heatctl/sandbox:2026-12-02.1 sha256:be72d3662be46dbb8ff09de7c1ce1bd0126dc562a893c9d1cb61710850a5823f

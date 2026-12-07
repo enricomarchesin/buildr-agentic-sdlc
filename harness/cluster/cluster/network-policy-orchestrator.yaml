@@ -1,0 +1,26 @@
+# Lets an orchestrator pod in the sandboxes namespace reach the cluster's API,
+# to create its step pods. Every pod there is under `locked-down` (DNS and the
+# model proxy only); this adds the API for pods with the label, nothing else.
+# Only the harness account creates pods in the namespace, and step pods are
+# given no account token, so a build cannot give itself the label.
+# Both addresses: the service's, and the server's own behind it.
+#   kubectl --kubeconfig ~/.kube/homelab.yaml --context homelab apply -f network-policy-orchestrator.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orchestrator
+  namespace: sandboxes
+spec:
+  podSelector:
+    matchLabels:
+      homelab/role: orchestrator
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 10.43.0.1/32}
+      ports:
+        - {port: 443, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 10.255.10.80/32}
+      ports:
+        - {port: 6443, protocol: TCP}

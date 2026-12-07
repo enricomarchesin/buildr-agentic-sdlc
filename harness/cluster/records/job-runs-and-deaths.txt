@@ -1,0 +1,14 @@
+# Every run of kata-deploy-reconcile in k3s-pve's journal (30 November 19:00 to 1 December 08:00, node time, UTC+1)
+# at which a Kata sandbox was alive, and when that sandbox's container was killed. Before the fix.
+# 53 job runs and 50 sandboxes in the journal. Some of the short delays are pods deleted by hand at that moment.
+job run (node time)   sandbox   age at the run (s)   killed after (s)   time of the kill
+30 22:00:00          f180787b        31                    8           22:00:07.972
+30 22:45:00          ed28c4a5       147                   10           22:45:10.738
+30 23:15:00          47c98834        32                   47           23:15:47.377
+30 23:30:00          023ed4ee       723                   34           23:30:34.377
+01 00:00:00          42000f66       465                   95           00:01:35.378
+01 00:15:00          2fcce776       642                   35           00:15:35.377
+01 00:15:00          22f6399f       527                   16           00:15:16.377
+01 00:30:00          067e2b39       794                   60           00:31:00.374
+01 00:30:00          99755040       794                   64           00:31:04.374
+01 07:45:00          4d230995        25                   16           07:45:16.496

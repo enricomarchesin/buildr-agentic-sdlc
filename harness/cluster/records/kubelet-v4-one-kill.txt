@@ -1,0 +1,54 @@
+# The kubelet's own lines about one killed Kata pod (sandboxes/k1), verbosity 4, k3s-pve, 1 December 2026, node time (UTC+1).
+# An ordinary pod exited on the node at 16:48:08. From the node's journal, read through the kubelet's log endpoint.
+I1201 16:48:50.371749 kubelet.go:2807] "SyncLoop (SYNC) pods" total=1 pods=["sandboxes/k1"]
+I1201 16:48:50.371790 pod_workers.go:994] "Notifying pod of pending update" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync" workType="sync"
+I1201 16:48:50.371811 pod_workers.go:1265] "Processing pod event" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync"
+I1201 16:48:50.371829 kubelet.go:2062] "SyncPod enter" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:50.371845 kubelet_pods.go:1912] "Generating pod status" podIsTerminal=false pod="sandboxes/k1"
+I1201 16:48:50.371972 kubelet_pods.go:1922] "Got phase for pod" pod="sandboxes/k1" oldPhase="Running" phase="Running"
+I1201 16:48:50.372061 server.go:177] "Pod update broadcasted" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" type="MODIFIED"
+I1201 16:48:50.372154 kuberuntime_container.go:912] "Killing container with a grace period" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containerName="box" containerID="containerd://d6c0c7fed2344a97b7fc7ec373953224423f8588711eed66429d43022b94dad8" gracePeriod=5
+I1201 16:48:50.372268 event.go:395] "Event occurred" object="sandboxes/k1" fieldPath="spec.containers{box}" kind="Pod" apiVersion="v1" type="Normal" reason="Killing" message="Stopping container box"
+I1201 16:48:50.380085 kubelet.go:2773] "SyncLoop RECONCILE" source="api" pods=["sandboxes/k1"]
+I1201 16:48:51.996053 kuberuntime_container.go:921] "Container exited normally" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containerName="box" containerID="containerd://d6c0c7fed2344a97b7fc7ec373953224423f8588711eed66429d43022b94dad8"
+I1201 16:48:52.267661 kubelet.go:2068] "SyncPod exit" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" isTerminal=false
+I1201 16:48:52.267675 pod_workers.go:1375] "Processing pod event done" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync"
+I1201 16:48:52.634241 generic.go:254] "GenericPLEG" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containerID="d6c0c7fed2344a97b7fc7ec373953224423f8588711eed66429d43022b94dad8" oldState="running" newState="exited"
+I1201 16:48:52.634272 generic.go:254] "GenericPLEG" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containerID="68c5c27a94ea27d40accf2922d5126d59a0032122d3b7a293006f0f0709e063f" oldState="running" newState="exited"
+I1201 16:48:52.634914 generic.go:534] "PLEG: Write status" pod="sandboxes/k1"
+I1201 16:48:52.634932 generic.go:406] "Generic (PLEG): container finished" podID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containerID="d6c0c7fed2344a97b7fc7ec373953224423f8588711eed66429d43022b94dad8" exitCode=137
+I1201 16:48:52.634953 kubelet.go:2788] "SyncLoop (PLEG): event for pod" pod="sandboxes/k1" event={"ID":"12036a82-cb3a-4900-aa44-7835b4c8d1a7","Type":"ContainerDied","Data":"d6c0c7fed2344a97b7fc7ec373953224423f8588711eed66429d43022b94dad8"}
+I1201 16:48:52.634979 pod_workers.go:994] "Notifying pod of pending update" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync" workType="sync"
+I1201 16:48:52.634988 kubelet.go:2788] "SyncLoop (PLEG): event for pod" pod="sandboxes/k1" event={"ID":"12036a82-cb3a-4900-aa44-7835b4c8d1a7","Type":"ContainerDied","Data":"68c5c27a94ea27d40accf2922d5126d59a0032122d3b7a293006f0f0709e063f"}
+I1201 16:48:52.634998 pod_workers.go:994] "Notifying pod of pending update" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync" workType="sync"
+I1201 16:48:52.635009 pod_workers.go:1265] "Processing pod event" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync"
+I1201 16:48:52.635017 kubelet.go:2062] "SyncPod enter" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:52.635025 kubelet_pods.go:1912] "Generating pod status" podIsTerminal=false pod="sandboxes/k1"
+I1201 16:48:52.635123 kubelet_pods.go:1922] "Got phase for pod" pod="sandboxes/k1" oldPhase="Running" phase="Failed"
+I1201 16:48:52.635138 util.go:53] "No ready sandbox for pod can be found. Need to start a new one" pod="sandboxes/k1"
+I1201 16:48:52.635168 server.go:177] "Pod update broadcasted" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" type="MODIFIED"
+I1201 16:48:52.635177 kubelet.go:2068] "SyncPod exit" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" isTerminal=true
+I1201 16:48:52.635258 pod_workers.go:1365] "Pod is terminal" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync"
+I1201 16:48:52.635265 pod_workers.go:1410] "Pod indicated lifecycle completed naturally and should now terminate" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:52.635271 pod_workers.go:1560] "Pending update already queued" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:52.635277 pod_workers.go:1375] "Processing pod event done" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync"
+I1201 16:48:52.635282 pod_workers.go:1265] "Processing pod event" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="terminating"
+I1201 16:48:52.641836 kubelet.go:2773] "SyncLoop RECONCILE" source="api" pods=["sandboxes/k1"]
+I1201 16:48:53.373154 kubelet.go:2807] "SyncLoop (SYNC) pods" total=1 pods=["sandboxes/k1"]
+I1201 16:48:53.373181 pod_workers.go:994] "Notifying pod of pending update" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="sync" workType="terminating"
+I1201 16:48:53.375218 status_manager.go:1284] "Status for pod is up-to-date" pod="sandboxes/k1" statusVersion=5
+I1201 16:48:53.637099 kubelet.go:2345] "SyncTerminatingPod enter" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:53.637114 kubelet_pods.go:1912] "Generating pod status" podIsTerminal=false pod="sandboxes/k1"
+I1201 16:48:53.637269 kubelet_pods.go:1922] "Got phase for pod" pod="sandboxes/k1" oldPhase="Failed" phase="Failed"
+I1201 16:48:53.637286 util.go:53] "No ready sandbox for pod can be found. Need to start a new one" pod="sandboxes/k1"
+I1201 16:48:53.637406 kubelet.go:2371] "Pod terminating with grace period" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" gracePeriod=null
+I1201 16:48:53.649048 kubelet.go:2433] "Post-termination container state" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" containers=[{"Name":"box","State":"exited","ExitCode":137,"FinishedAt":"2026-12-01T15:48:50.375143848Z"}]
+I1201 16:48:53.666194 kubelet_pods.go:1912] "Generating pod status" podIsTerminal=true pod="sandboxes/k1"
+I1201 16:48:53.666305 kubelet_pods.go:1922] "Got phase for pod" pod="sandboxes/k1" oldPhase="Failed" phase="Failed"
+I1201 16:48:53.666322 util.go:53] "No ready sandbox for pod can be found. Need to start a new one" pod="sandboxes/k1"
+I1201 16:48:53.666415 kubelet.go:2456] "Pod termination stopped all running containers" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:53.666422 kubelet.go:2359] "SyncTerminatingPod exit" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:53.666428 pod_workers.go:1439] "Pod terminated all containers successfully" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:53.666434 pod_workers.go:1560] "Pending update already queued" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7"
+I1201 16:48:53.666440 pod_workers.go:1375] "Processing pod event done" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="terminating"
+I1201 16:48:53.666447 pod_workers.go:1265] "Processing pod event" pod="sandboxes/k1" podUID="12036a82-cb3a-4900-aa44-7835b4c8d1a7" updateType="terminated"

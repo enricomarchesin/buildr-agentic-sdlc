@@ -1,0 +1,42 @@
+# containerd's log from an ordinary pod's exit to the kill of a Kata pod, k3s-pve, 1 December 2026, node time (UTC+1).
+# Step 1 of the first step test. Ids shortened to their last eight characters. Nothing is logged about the Kata sandbox between 16:15:35 and 16:16:30.
+16:15:33.273 info "RunPodSandbox for name:\"r1\" uid:\"37e15df7-3309-47dd-99f0-614d13ae1f74\" namespace:\"default\""
+16:15:33.433 info "RunPodSandbox for name:\"r1\" uid:\"37e15df7-3309-47dd-99f0-614d13ae1f74\" namespace:\"default\" returns sandbox id \"…2248489a\""
+16:15:33.435 info "CreateContainer within sandbox \"…2248489a\" for container name:\"c\""
+16:15:33.456 info "CreateContainer within sandbox \"…2248489a\" for name:\"c\" returns container id \"…95c78d3f\""
+16:15:33.456 info "StartContainer for \"…95c78d3f\""
+16:15:33.456 info "connecting to shim …95c78d3f" address="unix:///run/containerd/s/…b2acd832" protocol=ttrpc version=3
+16:15:33.521 info "received container exit event container_id:\"…95c78d3f\" id:\"…95c78d3f\" pid:144358 exited_at:{seconds:1796138133 nanos:519101457}"
+16:15:33.521 info "StartContainer for \"…95c78d3f\" returns successfully"
+16:15:35.037 info "StopPodSandbox for \"…2248489a\""
+16:15:35.037 info "Container to stop \"…95c78d3f\" must be in running or unknown state, current state \"CONTAINER_EXITED\""
+16:15:35.042 info "received sandbox exit event container_id:\"…2248489a\" id:\"…2248489a\" exit_status:137 exited_at:{seconds:1796138135 nanos:42162672}" monitor_name=podsandbox
+16:15:35.137 info "shim disconnected" id=…2248489a namespace=k8s.io
+16:15:35.137 info "cleaning up after shim disconnected" id=…2248489a namespace=k8s.io
+16:15:35.137 info "cleaning up dead shim" id=…2248489a namespace=k8s.io
+16:15:35.144 info "received sandbox container exit event sandbox_id:\"…2248489a\" exit_status:137 exited_at:{seconds:1796138135 nanos:42162672}" monitor_name=criService
+16:15:35.185 info "TearDown network for sandbox \"…2248489a\" successfully"
+16:15:35.185 info "StopPodSandbox for \"…2248489a\" returns successfully"
+16:16:30.372 info "StopContainer for \"…56321da8\" with timeout 5 (s)"
+16:16:30.372 info "Stop container \"…56321da8\" with signal terminated"
+16:16:30.374 info "Publishing container exit status" container=…56321da8 exit-code=137 name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=containerd-kata-shim-v2
+16:16:30.374 info "received container exit event container_id:\"…56321da8\" id:\"…56321da8\" pid:143840 exit_status:137 exited_at:{seconds:1796138190 nanos:374520643}"
+16:16:30.377 error "failed to delete task" error="rpc error: code = Unknown desc = Container not ready or stopped, impossible to delete" id=…56321da8
+16:16:30.377 error "failed to handle container TaskExit event container_id:\"…56321da8\" id:\"…56321da8\" pid:143840 exit_status:137 exited_at:{seconds:1796138190 nanos:374520643}" error="failed to stop container: failed to delete task: Container not ready or stopped, impossible to delete"
+16:16:31.945 info "TaskExit event container_id:\"…56321da8\" id:\"…56321da8\" pid:143840 exit_status:137 exited_at:{seconds:1796138190 nanos:374520643}"
+16:16:31.946 warning "failed to check and update container …56321da8 if oom event occurred" error="failed to get metrics for task …56321da8: no metrics received"
+16:16:31.979 info "shim disconnected" id=…56321da8 namespace=k8s.io
+16:16:31.979 info "cleaning up after shim disconnected" id=…56321da8 namespace=k8s.io
+16:16:31.979 info "cleaning up dead shim" id=…56321da8 namespace=k8s.io
+16:16:31.988 warning "warnings while cleaning up dead shim" id=…56321da8 namespace=k8s.io warnings="time=\"2026-12-01T16:16:31+01:00\" level=info msg=\"Cleanup container\" container=…56321da8 name=containerd-shim-v2 pid=144558 sandbox=…56321da8 service=cleanup source=containerd-kata-shim-v2\ntime=\"
+16:16:31.995 info "StopContainer for \"…56321da8\" returns successfully"
+16:16:31.995 info "StopPodSandbox for \"…82d7feed\""
+16:16:31.995 info "Container to stop \"…56321da8\" must be in running or unknown state, current state \"CONTAINER_EXITED\""
+16:16:32.013 info "cancel watcher" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=containerd-kata-shim-v2
+16:16:32.013 info "Publishing container exit status" container=…82d7feed exit-code=137 name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=containerd-kata-shim-v2
+16:16:32.013 info "watchSandbox gets an error or stop signal" error="<nil>" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=containerd-kata-shim-v2
+16:16:32.013 info "received sandbox exit event container_id:\"…82d7feed\" id:\"…82d7feed\" exit_status:137 exited_at:{seconds:1796138192 nanos:13676240}" monitor_name=podsandbox
+16:16:32.117 info "Stopping sandbox in the VM" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=virtcontainers subsystem=sandbox
+16:16:32.117 info "Stopping VM" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=virtcontainers subsystem=sandbox
+16:16:32.117 info "failed to get OOM event from sandbox" error="rpc error: code = Internal desc = \"\"" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=containerd-kata-shim-v2
+16:16:32.117 info "Stopping Sandbox" name=containerd-shim-v2 pid=143828 sandbox=…82d7feed source=virtcontainers/hypervisor subsystem=qemu

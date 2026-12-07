@@ -1,0 +1,28 @@
+18:51:50 START
+18:51:59 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+18:51:59 settle 100 s with nothing else happening (control)
+18:51:59   [control] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+18:53:39   [control] end of watch: k1=Running k2=Running
+18:53:39 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+18:53:39 STEP 1: an ordinary pod is created on the node and exits by itself (left in place)
+18:53:39   [step1-created-and-exited] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+18:56:09   [step1-created-and-exited] end of watch: k1=Running k2=Running
+18:56:09 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+18:56:09 STEP 2: that finished pod is deleted
+18:56:09   [step2-deleted] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+18:58:39   [step2-deleted] end of watch: k1=Running k2=Running
+18:58:39 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+18:58:39 STEP 3: an ordinary pod is created and keeps running
+18:58:39   [step3-running] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+19:01:09   [step3-running] end of watch: k1=Running k2=Running
+19:01:09 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+19:01:09 STEP 4: that running pod is deleted
+19:01:09   [step4-deleted] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+19:03:39   [step4-deleted] end of watch: k1=Running k2=Running
+19:03:39 kata pods ready: k1=Running k2=Running on k3s-agents-1 and k3s-agents-1
+19:03:39 STEP 5: one Kata pod (k2) is deleted, the other watched
+19:03:39   [step5-kata-deleted] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 Running/10.42.4.10/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True 
+19:03:49   [step5-kata-deleted] k1 Running/10.42.4.9/PodReadyToStartContainers=True Initialized=True Ready=True ContainersReady=True PodScheduled=True  | k2 gone
+19:06:09   [step5-kata-deleted] end of watch: k1=Running k2=
+19:06:09 CLEANUP
+19:06:09 DONE

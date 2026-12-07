@@ -1,0 +1,61 @@
+# A registry for the images of ours that sandbox pods run, inside the cluster.
+#   kubectl --kubeconfig ~/.kube/homelab.yaml --context homelab apply -f registry.yaml
+# - On k3s-fw, the control plane: when it is down no pod is created anyway, so the registry
+#   adds no node whose loss stops work. It tolerates that node's taint.
+# - The nodes pull from it as localhost:30500: containerd takes plain HTTP from localhost, so
+#   no node is configured and no pull secret exists. Images are named by digest.
+# - Pods in the sandboxes namespace cannot reach it: both of their network policies refuse
+#   private addresses.
+# - The node port answers anything on the nodes' network, without a login.
+# - A node pulls an image at its first pod that uses it and keeps it (our pods ask IfNotPresent). A
+#   DaemonSet that kept a copy on every Kata node was removed on 2 December 2026: this node is the
+#   only control plane, so with it down the cluster has larger problems than a missing image.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: registry
+  labels: {homelab/purpose: image-registry}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: registry-data, namespace: registry}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 10Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: registry, namespace: registry}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: registry}}
+  template:
+    metadata: {labels: {app: registry}}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3s-fw}
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists}
+      containers:
+        - name: registry
+          image: registry:2
+          env:
+            - {name: REGISTRY_STORAGE_DELETE_ENABLED, value: "true"}
+          ports: [{containerPort: 5000}]
+          readinessProbe: {httpGet: {path: /v2/, port: 5000}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi}
+          volumeMounts: [{name: data, mountPath: /var/lib/registry}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: registry-data}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: registry, namespace: registry}
+spec:
+  type: NodePort
+  selector: {app: registry}
+  ports: [{port: 5000, targetPort: 5000, nodePort: 30500}]

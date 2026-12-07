@@ -1,0 +1,37 @@
+# What a pod in the sandboxes namespace must satisfy, and the binding that
+# limits the rules to that namespace. Applied with the admin kubeconfig:
+#   kubectl --kubeconfig ~/.kube/homelab.yaml --context homelab apply -f admission-policy.yaml
+# Until 2 December 2026 the policy and binding were named
+# sandboxes-require-kata and held the first rule only.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: sandboxes-pod-rules
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == 'kata-qemu'"
+      message: "pods in the sandboxes namespace must set runtimeClassName: kata-qemu"
+    # A host path is handed into the Kata VM as a share, so the VM is no
+    # boundary for it, and the harness account may create pods here.
+    # Storage that outlives a pod comes from a claim an admin created.
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath))"
+      message: "pods in the sandboxes namespace must not mount host paths; use a persistent volume claim"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: sandboxes-pod-rules
+spec:
+  policyName: sandboxes-pod-rules
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: sandboxes
