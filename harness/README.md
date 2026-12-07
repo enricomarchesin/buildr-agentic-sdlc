@@ -25,6 +25,8 @@ harness/
                         network rules; loop.sh, the sessions and the review and fix rounds;
                         meta.py, the record; the three prompts, allowlist.txt, denylist.txt
   run-h1/               H1: the same run with the loop ours, on a Python agent framework; see its README
+  cluster/              H4's loop with its sandboxes as Kata pods on a Kubernetes cluster at home: trial
+                        builds only, not a version; ADR 006 and its README
 ```
 
 H0 has no run records. The vendor harness streams each session as messages, tool calls and
