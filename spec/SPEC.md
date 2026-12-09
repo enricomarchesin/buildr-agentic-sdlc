@@ -1,6 +1,6 @@
 # heatctl — specification
 
-Spec version: 1.0
+Spec version: 1.1
 
 ## 1. Purpose
 
@@ -205,7 +205,8 @@ Any other topic is ignored. A payload that cannot be parsed is ignored and logge
   never switched twice within `min_switch_interval`; a change that comes too soon waits until
   the interval has passed, and is dropped if the desired state has changed back. After a
   start, the interval counts from each relay's first command: the first command is never
-  delayed by a switch made before the restart (C7).
+  delayed by a switch made before the restart (C7). A command that could not be sent because
+  the broker was away is not a switch: the interval counts from the command that was sent.
 - B8: **confirmation.** If a relay's reported state differs from its desired state for longer
   than `confirm_timeout`, `heatctl` sends the command again, at most once per
   `confirm_timeout`, and logs the mismatch. A relay reported offline makes its zone degraded.
@@ -217,8 +218,10 @@ Any other topic is ignored. A payload that cannot be parsed is ignored and logge
 ## 7. Failures, start and stop
 
 - R2: **broker loss.** `heatctl` keeps running, reconnects with backoff capped at 60 s, logs
-  each disconnect and reconnect, and after reconnecting resubscribes and re-sends every
-  relay's desired state.
+  each disconnect and reconnect, and after reconnecting resubscribes and re-sends to every
+  relay the state it last commanded. A change decided while the broker was away is sent then,
+  and is a switch from that moment (B7). A change that is waiting under B7 keeps waiting: a
+  reconnect is not a reason to switch early.
 - R3: **bad input.** Malformed payloads, unknown topics, and readings outside −40 to 85 °C,
   checked before any conversion, are ignored and logged. None of them stops `heatctl`.
 - R4: **start.** On start, `heatctl` knows nothing from earlier runs (C7). It requests the
@@ -329,11 +332,17 @@ Numbers in the criteria use unit `C` and the defaults in section 4 unless stated
 - F5.AC5: a relay that should be on stays on while `heatctl` runs, for longer than
   `relay_lease`, without turning off in between.
 - F5.AC6: the broker goes away while a relay is on: the relay is off within `relay_lease`.
+- F5.AC7: a desired change is waiting for `min_switch_interval` when the broker restarts:
+  after reconnecting the relay is sent the state it had, and the change is applied only once
+  the interval has passed.
+- F5.AC8: a relay's desired state changes while the broker is away: the change is sent after
+  reconnecting, and a further change is applied only once `min_switch_interval` has passed
+  since then.
 
 ### F6 Failures, start and stop
 
-- F6.AC1: the broker restarts: `heatctl` reconnects and re-sends desired states within 60 s
-  of the broker being back.
+- F6.AC1: the broker restarts: `heatctl` reconnects and re-sends each relay's last commanded
+  state within 60 s of the broker being back.
 - F6.AC2: a malformed payload on a sensor topic is logged and `heatctl` keeps running.
 - F6.AC3: no control cycle runs and no relay command is sent during `startup_grace` unless
   every room with sensors already has a temperature.
