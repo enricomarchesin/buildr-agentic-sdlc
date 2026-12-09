@@ -30,6 +30,7 @@ CPUS = os.environ.get('HEATCTL_POD_CPUS') or '2'
 # of a node's 55 and a build could not share a node with a grading. Docker's data, below, is memory too.
 MEMORY = os.environ.get('HEATCTL_POD_MEMORY') or '4Gi'
 REQUESTS = {'cpu': os.environ.get('HEATCTL_POD_CPU_REQUEST') or '250m', 'memory': os.environ.get('HEATCTL_POD_MEMORY_REQUEST') or '512Mi'}
+SLOT = 'homelab/sandbox'
 DOCKER_DATA = os.environ.get('HEATCTL_POD_DOCKER_DATA') or '2Gi'
 NAMESPACE = os.environ.get('HEATCTL_KUBE_NAMESPACE') or 'sandboxes'
 CLAIM = os.environ.get('HEATCTL_CLAIM')
@@ -71,7 +72,10 @@ def pod(name: str, work_root: str, role: str = 'build') -> dict:
                 # session uses a fraction of its limits. Until then limits only, so requests equalled them: with
                 # smaller requests the container was killed (exit 137) in the second it started, on 30 November
                 # 2026, never explained; tried again on 2 December, after the node's Kata settings changed, it ran.
-                'resources': {'requests': REQUESTS, 'limits': {'cpu': CPUS, 'memory': MEMORY}},
+                # One sandbox slot (since 9 December 2026, the author's choice): each node says how many it holds, as
+                # the extended resource homelab/sandbox (the home lab's k3s/sandbox-slots.sh), so a 4 GB node takes
+                # one at a time while the large ones stay limited by CPU and memory. A node without it takes none.
+                'resources': {'requests': {**REQUESTS, SLOT: '1'}, 'limits': {'cpu': CPUS, 'memory': MEMORY, SLOT: '1'}},
                 'volumeMounts': [{'name': 'docker', 'mountPath': '/var/lib/docker'}, *(claim_mounts(work_root, role) if CLAIM else [])],
             }],
             'volumes': [{'name': 'docker', 'emptyDir': {'medium': 'Memory', 'sizeLimit': DOCKER_DATA}},
