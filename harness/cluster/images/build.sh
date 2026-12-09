@@ -63,7 +63,9 @@ spec:
         - --insecure
         - --custom-platform=linux/$a
         - --digest-file=/dev/termination-log
-      resources: {requests: {cpu: "1", memory: 2Gi}, limits: {memory: 6Gi}}
+      # Measured 9 December 2026: at most about 1.4 GB the build cannot give back (sandbox, arm64);
+      # the rest of what the cgroup shows (up to 5 GB) is file cache, trimmed under the limit.
+      resources: {requests: {cpu: "1", memory: 1Gi}, limits: {memory: 3Gi}}
       volumeMounts: [{name: context, mountPath: /context}]
   volumes:
     - name: files
