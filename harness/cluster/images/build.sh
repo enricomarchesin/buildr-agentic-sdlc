@@ -63,9 +63,10 @@ spec:
         - --insecure
         - --custom-platform=linux/$a
         - --digest-file=/dev/termination-log
-      # Measured 9 December 2026: at most about 1.4 GB the build cannot give back (sandbox, arm64);
-      # the rest of what the cgroup shows (up to 5 GB) is file cache, trimmed under the limit.
-      resources: {requests: {cpu: "1", memory: 1Gi}, limits: {memory: 3Gi}}
+      # Measured 9 December 2026: at most about 1.4 GB the build cannot give back (sandbox image,
+      # both platforms); the rest of what the cgroup shows grows to the limit as file cache. On
+      # casetta the sandbox image took 183 s at 6 Gi, 189 s at 4 Gi, 205 s at 3 Gi: 4 Gi it is.
+      resources: {requests: {cpu: "1", memory: 1Gi}, limits: {memory: 4Gi}}
       volumeMounts: [{name: context, mountPath: /context}]
   volumes:
     - name: files
