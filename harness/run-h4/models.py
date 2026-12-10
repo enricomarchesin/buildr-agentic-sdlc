@@ -41,7 +41,8 @@ LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash
                 's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S', 's256/strata/hy4-flash-sq-128', 's256/strata/unsloth-ud-q6_k_xl',
                 's256/strata/Qwen3.8-Flash-Next IQ3_S', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
-                's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b')
+                's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b',
+                's256/sushi/deepseek-v4.1-flash')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
@@ -52,6 +53,7 @@ and Ornith 1.5 122B in Unsloth's UD-Q4_K_XL on Splash (3 December 2026), and Qwe
 and Hunyuan 4 Flash on Strata under the name the proxy gave it on 5 December 2026,
 and Flash Next Q6 on Strata under its new name of the same day,
 and Qwen 3.8 27B in 8 bits on Splash (7 December 2026),
+and DeepSeek V4.1 Flash at 2.7 bits a weight, served by Sushi (10 December 2026),
 trials outside the counted builds."""
 
 SUMMARY_MODELS = {
@@ -73,6 +75,7 @@ SUMMARY_MODELS = {
     's256/strata/hy4-flash': 's256/strata/hy4-flash',  # the Strata model above under its new name
     's256/strata/qwen3.8-flash-next-q6': 's256/strata/qwen3.8-flash-next-q6',  # Flash Next Q6 on Strata under its new name
     's256/splash/qwen3.8-27b': 's256/splash/qwen3.8-27b',  # taken as the other 27B names': honours `enable_thinking: false`; not probed
+    's256/sushi/deepseek-v4.1-flash': 's256/sushi/deepseek-v4.1-flash',  # honours `enable_thinking: false` (probed 10 December 2026)
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -99,6 +102,7 @@ CONTEXT_WINDOWS = {
     's256/strata/hy4-flash': 262_144,  # taken as the older name's; the proxy lists none (5 December 2026)
     's256/strata/qwen3.8-flash-next-q6': 524_288,  # taken as the older name's (`s256/strata/unsloth-ud-q6_k_xl`); the proxy lists none (5 December 2026)
     's256/splash/qwen3.8-27b': 262_144,  # taken as the other 27B names'; not read off the server (7 December 2026)
+    's256/sushi/deepseek-v4.1-flash': 1_000_000,  # as the proxy lists it (10 December 2026)
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -151,6 +155,10 @@ PROFILES = {
     # messages, so they are not merged.
     'ds4-deepseek-v4-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
                                                    {'context_window': context_window('ds4-deepseek-v4-flash')}),
+    # DeepSeek V4.1 Flash served by Sushi, the same way: the maker's profile, its window as the proxy lists it. It
+    # takes two leading system messages (probed 10 December 2026).
+    's256/sushi/deepseek-v4.1-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
+                                                            {'context_window': context_window('s256/sushi/deepseek-v4.1-flash')}),
     # Qwen 3.6 35B, with the window its server gives it, and the alias that writes its summaries.
     'Qwen3.6-35B-A3B:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:coding'),
     'Qwen3.6-35B-A3B:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:nothink'),
@@ -265,11 +273,13 @@ medium with a 32,768-token budget on the server, so no effort is sent and a repl
 template renders no effort (the same prompt size at every one, 3 December 2026) and it thinks by default."""
 LOCAL_64K_SERVER_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT)
 
-LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b',)
+LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b', 's256/sushi/deepseek-v4.1-flash')
 """Local models asked for medium effort with the xhigh models' output limit. Qwen 4 35B-A3B on Splash, by the author's
 choice of 4 December 2026: medium effort sent by H4, with a 32,768-token thinking budget. Its prompt hardly changes
 with the effort (24 tokens at every one but xhigh's 25), but the server acts on it: llama-swap's `:nothink` alias of
-the same model is `reasoning_effort: none`, and its own default is high."""
+the same model is `reasoning_effort: none`, and its own default is high. DeepSeek V4.1 Flash on Sushi gets the same,
+for a trial of 10 December 2026: its prompt is the same size at every effort, and the server acts on it all the same
+(on one small question 205 thinking tokens at low, 2,053 at high, 2,596 with none sent)."""
 LOCAL_64K_MEDIUM_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='medium')
 
 COMPACT_AT_FOR = {model: 1 - LOCAL_XHIGH_OUTPUT_LIMIT / CONTEXT_WINDOWS[model]
