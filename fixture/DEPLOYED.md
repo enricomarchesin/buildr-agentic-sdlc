@@ -100,3 +100,6 @@ In progress.
 | 14 Dec 11:54:02 | Deployed. The build before it sent `off` to both relays and stopped; this one connected to the broker in the same second. The unit runs it with one more drop-in: it takes its configuration as a flag, `heatctl run -config <file>` |
 | 14 Dec 11:56:02 | First control cycle, as `startup_grace` ended: the studio read, the bedroom and the bathroom not yet, both zones off, the bath zone degraded |
 | 14 Dec 11:58 | All three rooms read, no zone degraded |
+| 14 Dec 12:34 to 13:19 | All three temperature sensors silent, the house's fault and not the build's. `heatctl` kept each last reading for `stale_after`, 45 minutes, then dropped the rooms' temperatures and held both zones off for about five minutes (F4.AC4); in control again by itself when readings came back. The sensors' parent is an always-powered router; its best path to the coordinator goes through two bulbs, and the sensors were heard again in the second the bulbs got power. Likely, not proven |
+| 14 Dec 13:30 to 14:01 | First heating run: the studio's schedule moved its target to 21.5 with the room at 20.75; the day zone on in that cycle, the command renewed every five minutes, off after 31 min 40 s |
+| 14 Dec, first five hours | The bath relay dropped off the network eleven times, for seconds to a minute; `off` sent at each return |
