@@ -84,7 +84,7 @@ Code: `harness/run-h5/`.
   below ran before the program had a directory of its own; it was moved to `harness/run-h5/` on 14 December 2026
   with its logic unchanged, and one more build was run from there the same day, with models on the operator's own
   machines: every area merged at its first hand-in and the whole passed its own check. That run shows the
-  program works from its directory and no more: the build it gave is a poor one, 17 of 37 machine checks, nearly
+  program works from its directory and no more: the build it gave is a poor one, 18 of 37 machine checks, nearly
   all of the failures one fault of the build's (it asks the relays for their status once, before the broker's
   connection may be up, and never again). It is a trial with a local lead, as the eight under Alternatives rejected.
 - **Numbers, three builds from spec 1.0 and one from spec 1.1, each graded with three repeats.** The
