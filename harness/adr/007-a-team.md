@@ -80,8 +80,8 @@ Code: `harness/run-h5/`.
 ## Consequences
 
 - **What we now own:** the team's program, about 830 lines of Python in four files, four prompts of 76 lines, and
-  a test of every path with scripted models and real git, on top of H4's agent and ADR 006's pods. The builds
-  below ran before the program had a directory of its own; it was moved to `harness/run-h5/` on 14 December 2026
+  a test of every path with scripted models and real git, on top of H4's agent and ADR 006's pods. The first
+  four builds below ran before the program had a directory of its own; it was moved to `harness/run-h5/` on 14 December 2026
   with its logic unchanged. The last build below, `f9cc`, was run from there.
 - **Numbers, three builds from spec 1.0 and two from spec 1.1, each graded with three repeats.** The
   build in the house, graded again on the day of the first three and on the same checks, passes
