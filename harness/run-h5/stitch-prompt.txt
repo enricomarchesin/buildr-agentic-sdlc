@@ -1,0 +1,15 @@
+Every area has ended. The repository is here with all that was merged, and you now have a shell and file tools in a sandbox.
+
+{state}
+
+Make it one program.
+
+- Wire the parts together. Write what you kept for yourself, and whatever of SPEC.md no area carried.
+- Make it cohesive. Where two parts do not fit, do the same thing twice, or differ from PLAN.md, settle it. You may change any file.
+- Run the unit tests. Then write the integration tests and the end-to-end tests of the whole program against SPEC.md. Where one fails because the program is wrong, mend the program.
+- Bring PLAN.md up to date with what was built.
+- Leave nothing in the repository that is not source.
+
+When it is done, call `stitched`. A program then runs these commands on the repository, and you get the output if one fails:
+
+{check}

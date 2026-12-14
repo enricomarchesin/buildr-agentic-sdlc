@@ -4,7 +4,9 @@ H4's loop with its two sandboxes as Kata pods on a Kubernetes cluster at home: a
 on machines and rules of our own. The loop runs on the author's machine (`build.sh`) or, since 2 December 2026, in
 a pod of the cluster (`build-in-cluster.sh`). Written from 30 November 2026 for episode 6.
 
-Not a harness version: it has no row in `CHANGELOG.md` and no counted build. Ten trial builds ran on it, and
+Not a harness version: it has no row in `CHANGELOG.md`, and no counted build of H4's loop ran on it. H5's counted
+builds did use its pods, on the Raspberry Pi nodes (`HEATCTL_POD_ARCH=arm64`), through `harness/run-h5/`; ADR 007
+says how they stand with a cage that keeps no network log. Ten trial builds ran on it, and
 `adr/006-a-cage-of-our-own.md` says what was decided, what was rejected and what it still lacks. The scripts are
 as the trials ran them, moved here from where they were written; they have not been run again from this
 directory. They assume this cluster: its namespaces, its two network policies, its registry and its addresses.

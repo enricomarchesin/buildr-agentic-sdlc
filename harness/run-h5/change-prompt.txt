@@ -1,0 +1,11 @@
+The agent building area {id} has stopped, and asks for a change to the plan.
+
+What it wants changed:
+
+{change}
+
+Why:
+
+{why}
+
+Decide, and call `decision`. If you approve, `amendment` is the text added to PLAN.md, exact enough for the other agents to build against; they are told of it when they hand in. If you refuse, say in `reply` what the agent should do instead. Change `check` only if the commands themselves are wrong.

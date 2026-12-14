@@ -35,6 +35,13 @@ DOCKER_DATA = os.environ.get('HEATCTL_POD_DOCKER_DATA') or '2Gi'
 NAMESPACE = os.environ.get('HEATCTL_KUBE_NAMESPACE') or 'sandboxes'
 CLAIM = os.environ.get('HEATCTL_CLAIM')
 WORK = os.environ.get('HEATCTL_WORK') or '/work'
+ARCH = os.environ.get('HEATCTL_POD_ARCH')
+"""Set to `arm64`, the pod goes to the cluster's Raspberry Pi nodes: they are tainted `homelab/arch=arm64`, so that
+nothing built for the other nodes lands there, and a pod must both ask for them and tolerate the taint. Unset, the pod
+goes where the scheduler puts it."""
+HOSTS = [host for host in os.environ.get('HEATCTL_POD_HOSTS', '').split(',') if host]
+"""Set to node names with commas between, the pod goes to one of those nodes only: for runs that must keep to the same
+nodes, so that their times compare. Unset, any node the rest of the pod allows."""
 OURS = IMAGE.startswith('localhost:')
 """An image from the cluster's own registry: a node pulls it once and uses its own copy after."""
 
@@ -57,6 +64,10 @@ def pod(name: str, work_root: str, role: str = 'build') -> dict:
             'restartPolicy': 'Never',
             'automountServiceAccountToken': False,
             'terminationGracePeriodSeconds': 5,
+            **({'nodeSelector': {'kubernetes.io/arch': ARCH},
+                'tolerations': [{'key': 'homelab/arch', 'operator': 'Equal', 'value': ARCH, 'effect': 'NoSchedule'}]} if ARCH else {}),
+            **({'affinity': {'nodeAffinity': {'requiredDuringSchedulingIgnoredDuringExecution': {'nodeSelectorTerms': [
+                {'matchExpressions': [{'key': 'kubernetes.io/hostname', 'operator': 'In', 'values': HOSTS}]}]}}}} if HOSTS else {}),
             'containers': [{
                 'name': 'box',
                 'image': IMAGE,

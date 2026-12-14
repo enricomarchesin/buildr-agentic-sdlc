@@ -8,11 +8,12 @@ fails.
 
 | | |
 |---|---|
-| Build | `h0-20261113T121238Z-7d99`, H0 with Claude Code and Opus 5.5, spec 1.0; chosen by the code comparison, which it won in every pair |
-| Running since | 15 November 2026, 17:59:09 UTC |
-| Soak | 15 to 18 November 2026 |
-| Accepted | 18 November 2026 |
-| Before it | `h2-20261111T232420Z-0559`, accepted 15 November 2026 after its soak; kept on the Pi as `/usr/local/bin/heatctl.0559`, to roll back to. `h0-20261104T165650Z-c300` remains `/usr/local/bin/heatctl.c300` |
+| Build | `team-20261207t205648z-2f39`, H5: Opus 5.5 leading a team of Qwen 4 35B-A3B agents, spec 1.0; preferred on code to the build before it, 6 verdicts to 0, and to the other eligible build of its version, 4 to 2 |
+| Running since | 14 December 2026, 11:54:02 UTC |
+| Soak | from 14 December 2026, in progress |
+| Accepted | not yet |
+| Before it | `h0-20261113T121238Z-7d99`, accepted 18 November 2026 after its soak, ran from 15 November to 14 December; kept on the Pi as `/usr/local/bin/heatctl.7d99`, to roll back to. `heatctl.0559` and `heatctl.c300` remain |
+| Known before the soak | built from spec 1.0, it does not meet the two criteria spec 1.1 added, F5.AC7 and F5.AC8: after a broker reconnect a change that is waiting out `min_switch_interval` is applied early, and a command that could not be sent counts as a switch. Neither is about safety; the relays' own off timers stand |
 
 ## The house it runs in
 
@@ -88,3 +89,14 @@ and someone at the house; the hidden checks cover the timer.
   battery out: the setting accepted 4 seconds after it, then a steady room reported every 5
   minutes. Why the sensors rejoin, often several within minutes, is not known: the router they
   share, or the coordinator, rather than the bathroom's signal.
+
+## The soak of `2f39`
+
+In progress.
+
+| When (UTC) | What happened |
+|---|---|
+| 14 Dec 11:53 | Before the switch: both relays' own off timers read back from the relays, 1,800 s on each; both zones off, no demand; the live configuration validated by the new build |
+| 14 Dec 11:54:02 | Deployed. The build before it sent `off` to both relays and stopped; this one connected to the broker in the same second. The unit runs it with one more drop-in: it takes its configuration as a flag, `heatctl run -config <file>` |
+| 14 Dec 11:56:02 | First control cycle, as `startup_grace` ended: the studio read, the bedroom and the bathroom not yet, both zones off, the bath zone degraded |
+| 14 Dec 11:58 | All three rooms read, no zone degraded |
