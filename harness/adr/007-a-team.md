@@ -82,12 +82,8 @@ Code: `harness/run-h5/`.
 - **What we now own:** the team's program, about 830 lines of Python in four files, four prompts of 76 lines, and
   a test of every path with scripted models and real git, on top of H4's agent and ADR 006's pods. The builds
   below ran before the program had a directory of its own; it was moved to `harness/run-h5/` on 14 December 2026
-  with its logic unchanged, and one more build was run from there the same day, with models on the operator's own
-  machines: every area merged at its first hand-in and the whole passed its own check. That run shows the
-  program works from its directory and no more: the build it gave is a poor one, 18 of 37 machine checks, nearly
-  all of the failures one fault of the build's (it asks the relays for their status once, before the broker's
-  connection may be up, and never again). It is a trial with a local lead, as the eight under Alternatives rejected.
-- **Numbers, three builds from spec 1.0 and one from spec 1.1, each graded with three repeats.** The
+  with its logic unchanged. The last build below, `f9cc`, was run from there.
+- **Numbers, three builds from spec 1.0 and two from spec 1.1, each graded with three repeats.** The
   build in the house, graded again on the day of the first three and on the same checks, passes
   every machine check of spec 1.0. Spec 1.1 adds two criteria, F5.AC7 and F5.AC8, and so two checks.
 
@@ -98,6 +94,7 @@ Code: `harness/run-h5/`.
   | `2f39` | 35 of 35 | 51.5 min | $2.84 | preferred, 6 verdicts to 0 |
   | `6722` | 35 of 35 | 34.6 min | $1.89 | preferred, 5 verdicts to 1 |
   | `45e8`, spec 1.1 | 37 of 37 | 35.0 min | $3.82 | preferred, 4 verdicts to 2 |
+  | `f9cc`, spec 1.1, from `harness/run-h5/` | 36 of 37: two cases of F1.AC2 fail | 45.2 min | $2.76 | not eligible |
 
 - **What is now possible:** a build that costs 27% to 54% of the house's and is preferred to it on
   code, with the strongest model only planning and putting together. The judge's reason, in nearly
@@ -109,7 +106,7 @@ Code: `harness/run-h5/`.
   - **Time.** No build is faster than the house's. The areas wait for each other as the plan chains
     them: 20 to 34 minutes. And these builds compile and test on Raspberry Pis, the house's on a
     desktop machine.
-  - **One build of four fails a check**, F1.AC2: two configuration errors that do not name their key
+  - **Two builds of five fail a check**, the same one, F1.AC2: configuration errors that do not name their key
     and a value of the wrong type accepted. It is the agent's work, and the lead's tests do not look
     there. The cause is the YAML library filling typed fields: it turns `1.5` into the integer 1
     without a word, and its own errors give a line and no key. The builds that pass read the file
