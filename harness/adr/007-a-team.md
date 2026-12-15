@@ -152,5 +152,5 @@ model is cheap for you, give it the whole build and keep one session.
 
 - Spec: `spec/SPEC.md`, version 1.0 for the first three builds, 1.1 for the last two
 - ADRs: 001 for the baseline and its review, 005 for the agent, 006 for the cage
-- Post: to come
-- Deep dive: to come
+- Post:
+- Deep dive: https://buildr.zone/episodes/07-herding-agents/
