@@ -40,8 +40,10 @@ The build in the house is the best model working alone, and nothing cheaper has 
 - **A model on the operator's own machine as lead.** Nine trials with no cloud model in the build:
   DeepSeek V4.1 Flash or Hunyuan 4 Flash planning and leading, Qwen 4 or Hunyuan building. One passed
   every machine check, seven failed one to three, and the last failed 19 of 37, nearly all on one fault
-  in how the program starts. A fault the plan named did not happen, and
-  one plan put a fault in by a sentence of its own.
+  in how the program starts. Every plan Opus wrote
+  for a team warns that a program dies when its output's reader goes away (F8.AC2), and no build from
+  one did; none of the local plans warns of it, and four of these nine builds died of it. One plan put a
+  fault in by a sentence of its own.
 - **Telling the builders how to avoid a fault the checks found.** One fault comes back (F1.AC2,
   below), and its cause is known. A prompt that names the cure would be written from the results of
   the held-out checks, and from then on those checks would measure nothing. The prompts say what a
