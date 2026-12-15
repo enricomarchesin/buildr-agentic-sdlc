@@ -107,5 +107,5 @@ heated it, and the broker never disconnected.
 | 14 Dec, first five hours | The bath relay dropped off the network eleven times, for seconds to a minute; `off` sent at each return |
 | 14 Dec 19:25 to 20:27 | The studio's two bulbs switched off at the wall on purpose: the three temperature sensors reported on their five-minute beat throughout |
 | 14 Dec 20:27 to 15 Dec 09:41 | No restart, no sensor stale; the longest gap in a temperature sensor's reports 19 minutes. Two heating runs of the day zone, 31 and 35 minutes, each off at the top of the band. The bath relay dropped off the network 95 times, about seven an hour, `off` sent at each return |
-| 15 Dec 09:48:28 | The bath relay reported itself on with nothing calling for heat. `heatctl` logged the mismatch and sent `off` in the same second (B8) |
+| 15 Dec 09:48:28 | The bath relay reported itself on with nothing calling for heat. `heatctl` waited out `confirm_timeout`, 30 seconds, logged the mismatch and sent `off` (B8) |
 | 15 Dec 10:31 | Read last before accepting: no restart, 2,196 control cycles, five heating runs of the day zone of 26 to 35 minutes, no sensor stale since the first afternoon. The bath relay had dropped off the network 111 times, `off` sent at each return |
