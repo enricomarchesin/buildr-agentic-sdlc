@@ -17,7 +17,8 @@ asks who should do which part of the work.
 The build in the house is the best model working alone, and nothing cheaper has matched it.
 
 - **It costs $7.10 and 34 minutes**, build and review, for one model to write the whole program. The
-  review took 14 of those minutes and $3.36 and asked for no change.
+  review took 14 of those minutes and $3.36. Its result was lost to a full disk; run again, for another
+  $4.02 that is not counted here, it asked for no change.
 - **Cheaper builders did not get there alone.** H3's twelve counted builds on local models: none
   eligible. H4 repaired two failing builds until every machine check passed, and neither was
   preferred to the build in the house when their code was compared.
