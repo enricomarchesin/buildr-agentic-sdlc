@@ -12,7 +12,8 @@ results are in the version's row of `harness/CHANGELOG.md`.
 |---|---|---|---|---|---|
 | [`h0-20261104T165650Z-c300`](h0-20261104T165650Z-c300/) | H0, [ADR 001](../harness/adr/001-baseline.md) | Claude Code with Sonnet 5.5 | `1787b93`, "Implement heatctl", on `97f5f5e`, "spec" | 10 November 2026 | build 3 of 3; ran in the house until 12 November, kept there to roll back to |
 | [`h2-20261111T232420Z-0559`](h2-20261111T232420Z-0559/) | H2, [ADR 003](../harness/adr/003-the-model.md) | Gemini 4 Carbon, the one-line instructions | `df3f487`, "spec", with the build uncommitted: the working tree as the harness left it | 15 November 2026 | chosen by the code comparison over the other eligible builds and `c300`; ran in the house until 15 November, kept there to roll back to |
-| [`h0-20261113T121238Z-7d99`](h0-20261113T121238Z-7d99/) | H0, [ADR 001](../harness/adr/001-baseline.md), on a Claude subscription: Claude Code 2.1.311 by `HEATCTL_TEMPLATE`, the model reached through [`harness/subscription-proxy.py`](../harness/subscription-proxy.py) | Claude Code with Opus 5.5 | `015bf05`, the build session's working tree as `h0-20261113T105851Z-800f` left it, on `0c0d79a`, "spec"; its review asked for no change | 18 November 2026 | won every pair of the code comparison; runs in the house (`fixture/DEPLOYED.md`) |
+| [`h0-20261113T121238Z-7d99`](h0-20261113T121238Z-7d99/) | H0, [ADR 001](../harness/adr/001-baseline.md), on a Claude subscription: Claude Code 2.1.311 by `HEATCTL_TEMPLATE`, the model reached through [`harness/subscription-proxy.py`](../harness/subscription-proxy.py) | Claude Code with Opus 5.5 | `015bf05`, the build session's working tree as `h0-20261113T105851Z-800f` left it, on `0c0d79a`, "spec"; its review asked for no change | 18 November 2026 | won every pair of the code comparison until H5; ran in the house until 14 December, kept there to roll back to |
+| [`team-20261207t205648z-2f39`](team-20261207t205648z-2f39/) | H5, [ADR 007](../harness/adr/007-a-team.md) | Opus 5.5 leading, Qwen 4 35B-A3B building each area | `4bea589`, "the whole: wired and tested" | 15 December 2026 | preferred on code to `7d99` and to the other eligible builds of its version; runs in the house (`fixture/DEPLOYED.md`) |
 
 ## Reading a build
 
@@ -29,3 +30,7 @@ results are in the version's row of `harness/CHANGELOG.md`.
 - `7d99`'s binary was built from this source for the house, `CGO_ENABLED=0 GOOS=linux GOARCH=arm64
   go build -trimpath -ldflags "-s -w -X main.version=1.0.0" ./cmd/heatctl` with Go 1.27.3, sha256
   `9dfdd57d6bc2445767b368f066ed9dd18092b0836073b68a93dd7cd060e3a655`.
+- `2f39`'s binary was built from this source for the house, `CGO_ENABLED=0 GOOS=linux GOARCH=arm64
+  go build -trimpath -ldflags "-s -w -X main.version=1.0.0-2f39" ./cmd/heatctl` with Go 1.27.3, sha256
+  `1a665bbc39b1a4a976c1b8036eb9ad18e477cf946d0613270bf172fac0785ef4`. Its `PLAN.md` is the lead's plan, as
+  the lead brought it up to date at the end.

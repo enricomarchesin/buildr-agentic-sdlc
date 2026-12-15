@@ -138,8 +138,8 @@ Code: `harness/run-h5/`.
   All three are in the test.
 - **Retries:** 2, the two last steps done again. **Manual interventions:** none inside a build; each
   takeover was started by hand. **Tests:** 78, 86 and 82 test functions, asked for. **Cost per
-  accepted change:** none yet; `2f39`, preferred to `6722` 4 verdicts to 2 and to `45e8` 6 to 0, is
-  the one to be soaked.
+  accepted change:** $2.84: `2f39`, preferred to `6722` 4 verdicts to 2 and to `45e8` 6 to 0, went
+  into the house on 14 December and was accepted the next day.
 
 ## If your product differs
 
@@ -150,7 +150,7 @@ model is cheap for you, give it the whole build and keep one session.
 
 ## Links
 
-- Spec: `spec/SPEC.md`, version 1.0 for the first three builds, 1.1 for the fourth
+- Spec: `spec/SPEC.md`, version 1.0 for the first three builds, 1.1 for the last two
 - ADRs: 001 for the baseline and its review, 005 for the agent, 006 for the cage
 - Post: to come
 - Deep dive: to come

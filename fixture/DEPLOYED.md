@@ -10,8 +10,8 @@ fails.
 |---|---|
 | Build | `team-20261207t205648z-2f39`, H5: Opus 5.5 leading a team of Qwen 4 35B-A3B agents, spec 1.0; preferred on code to the build before it, 6 verdicts to 0, and to the other eligible build of its version, 4 to 2 |
 | Running since | 14 December 2026, 11:54:02 UTC |
-| Soak | from 14 December 2026, in progress |
-| Accepted | not yet |
+| Soak | 14 to 15 December 2026, its first day |
+| Accepted | 15 December 2026 |
 | Before it | `h0-20261113T121238Z-7d99`, accepted 18 November 2026 after its soak, ran from 15 November to 14 December; kept on the Pi as `/usr/local/bin/heatctl.7d99`, to roll back to. `heatctl.0559` and `heatctl.c300` remain |
 | Known before the soak | built from spec 1.0, it does not meet the two criteria spec 1.1 added, F5.AC7 and F5.AC8: after a broker reconnect a change that is waiting out `min_switch_interval` is applied early, and a command that could not be sent counts as a switch. Neither is about safety; the relays' own off timers stand |
 
@@ -92,7 +92,9 @@ and someone at the house; the hidden checks cover the timer.
 
 ## The soak of `2f39`
 
-In progress.
+No wrong decision in its first day, and no restart. Accepted on 15 December after 23 hours, shorter than the soaks
+before it (three to four days). In that time the bath zone never called for heat, so this build has not yet
+heated it, and the broker never disconnected.
 
 | When (UTC) | What happened |
 |---|---|
@@ -105,3 +107,5 @@ In progress.
 | 14 Dec, first five hours | The bath relay dropped off the network eleven times, for seconds to a minute; `off` sent at each return |
 | 14 Dec 19:25 to 20:27 | The studio's two bulbs switched off at the wall on purpose: the three temperature sensors reported on their five-minute beat throughout |
 | 14 Dec 20:27 to 15 Dec 09:41 | No restart, no sensor stale; the longest gap in a temperature sensor's reports 19 minutes. Two heating runs of the day zone, 31 and 35 minutes, each off at the top of the band. The bath relay dropped off the network 95 times, about seven an hour, `off` sent at each return |
+| 15 Dec 09:48:28 | The bath relay reported itself on with nothing calling for heat. `heatctl` logged the mismatch and sent `off` in the same second (B8) |
+| 15 Dec 10:31 | Read last before accepting: no restart, 2,196 control cycles, five heating runs of the day zone of 26 to 35 minutes, no sensor stale since the first afternoon. The bath relay had dropped off the network 111 times, `off` sent at each return |
