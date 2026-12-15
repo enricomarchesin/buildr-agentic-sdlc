@@ -36,9 +36,10 @@ The build in the house is the best model working alone, and nothing cheaper has 
   manager's tests and not to the spec.
 - **A cheaper model as lead.** One trial with Gemini 4 Hydrogen leading: 32 of 35 machine checks.
   The failures were about the program as a whole, which is the lead's part.
-- **A model on the operator's own machine as lead.** Eight trials with no cloud model in the build:
+- **A model on the operator's own machine as lead.** Nine trials with no cloud model in the build:
   DeepSeek V4.1 Flash or Hunyuan 4 Flash planning and leading, Qwen 4 or Hunyuan building. One passed
-  every machine check; the others failed one to three. A fault the plan named did not happen, and
+  every machine check, seven failed one to three, and the last failed 19 of 37, nearly all on one fault
+  in how the program starts. A fault the plan named did not happen, and
   one plan put a fault in by a sentence of its own.
 - **Telling the builders how to avoid a fault the checks found.** One fault comes back (F1.AC2,
   below), and its cause is known. A prompt that names the cure would be written from the results of
@@ -128,10 +129,10 @@ Code: `harness/run-h5/`.
   models passed every machine check each time. They are trials. Part of the preference on tests comes
   from asking for tests.
 - **What is still not possible:** a build as good as the house's without the strongest model in it,
-  except once in eight trials, and that one's code was not preferred to the house's (3 verdicts
+  except once in nine trials, and that one's code was not preferred to the house's (3 verdicts
   each); one faster than the house's.
 - **Rarely or never taken by a real model.** A change asked of the lead: never in the counted
-  builds, five times in the eight trials with a local lead, each a real fault of the plan and each
+  builds, five times in the nine trials with a local lead, each a real fault of the plan and each
   answered in under 90 seconds. A conflict between two areas and an area that never passes: never.
   All three are in the test.
 - **Retries:** 2, the two last steps done again. **Manual interventions:** none inside a build; each
