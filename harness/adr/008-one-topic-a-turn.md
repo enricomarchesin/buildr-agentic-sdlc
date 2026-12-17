@@ -62,6 +62,9 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
   | `d299`, from `1ce6` | 2: F1.AC2, B8 | 53 min |
 
   In two of them an agent wrote it from the plan. In `f1df` the plan does not name the trap; its lead ran the real program with an output that fails, a test the first turn had put in the plan, and watched it die.
+- **With another local lead, DeepSeek V4.1 Flash of 14 December,** three plans and three builds, Qwen 4 building, each graded with three repeats. Two of its plans name the trap before any turn, and the turns add 2 and 3 of the 18 points; one plan
+  was never written, its thinking cut at the 65,536 tokens of a reply, so the lead's replies may now have 131,072 (`HEATCTL_LEAD_OUTPUT`). The builds fail 1, 2 and 1 checks (F3.AC4; F1.AC2 and B8; B8), and all three live on with their output closed.
+  The version of the same model two months older, from one plan without the turns, gave builds failing 1, 3 and 2, two of them dead of it. Two things changed there at once.
 - **The programs as a whole are not shown to be better.** 3, 1 and 2 checks failed are the same numbers as the rejected paragraph's, and H5's prompt gave 0, 1, 2, 2 and 20 with the same two models.
 - **What regressed:**
   - **Time.** 10 to 13 minutes more before any agent starts. No model is paid for.
