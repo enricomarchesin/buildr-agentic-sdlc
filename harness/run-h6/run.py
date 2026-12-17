@@ -6,8 +6,10 @@ After the plan come three more turns of the same conversation, one for each file
 asks the lead to go over its plan for that topic alone and to hand in the whole plan again, with `turn-prompt.txt`.
 The plan that counts is the last one handed in. A turn that fails leaves the plan as it was, and the next one starts.
 
-Everything else is H5's, from `../run-h5`: its program, its prompts, its settings and its sandboxes. Only
-`HEATCTL_PLAN_TIMEOUT` has another default, 3600 seconds, for the plan and its three turns together.
+Everything else is H5's, from `../run-h5`: its program, its prompts, its settings and its sandboxes. Two settings differ:
+`HEATCTL_PLAN_TIMEOUT` is 3600 seconds by default, for the plan and its three turns together, and `HEATCTL_LEAD_OUTPUT`
+is new: the most tokens one reply of the lead may have, thinking included, in place of H4's for its model. A lead that
+thinks for longer than that hands in nothing.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'run-h5'))
 
 import team  # noqa: E402 - H5's, and it puts H4 on the path
+import turn  # noqa: E402
 
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse, ThinkingPart  # noqa: E402
 
@@ -63,6 +66,15 @@ async def make_plan(self: team.Team, deadline: float) -> bool:
 
 
 team.Team.make_plan = make_plan
+
+
+def with_output(settings_for, lead: str, tokens: int):
+    """H4's settings for a model, with another output limit for the lead's."""
+    return lambda model: {**settings_for(model), 'max_tokens': tokens} if model == lead else settings_for(model)
+
+
+if tokens := team.setting('LEAD_OUTPUT', 0):
+    turn.settings_for = with_output(turn.settings_for, team.setting('PLANNER', 'claude-opus-5-5'), tokens)
 
 
 if __name__ == '__main__':

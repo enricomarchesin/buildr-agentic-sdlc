@@ -10,6 +10,9 @@ With a local lead on the cluster's Raspberry Pis, as its builds were made:
     HEATCTL_CAGE=kube HEATCTL_POD_ARCH=arm64 HEATCTL_PLANNER=s256/sushi/hy4-flash HEATCTL_LEAD_EFFORT=high \
     HEATCTL_BUILD_TIMEOUT=5400 HEATCTL_STITCH_TIMEOUT=3600 sh harness/run-h6/build.sh
 
+With DeepSeek V4.1 Flash in its place, add `HEATCTL_LEAD_OUTPUT=131072`: one of its first three plans was thought about up to the 65,536 tokens
+of a reply and never written.
+
 The program, the other prompts, the settings and the sandboxes are H5's, from `../run-h5`, and its README holds here too.
 
 | File | What it is |

@@ -66,3 +66,9 @@ def test_a_turn_that_fails_leaves_the_plan_as_it_was(tmp_path, monkeypatch):
     lead, _, _ = planned(tmp_path, monkeypatch, fails_at=2)
     assert [ended['status'] for ended in lead.record['turns']] == ['success', 'error', 'error']
     assert lead.plan.plan == 'plan 1' and (lead.repo / 'PLAN.md').read_text() == 'plan 1\n'
+
+
+def test_another_output_limit_for_the_lead_alone():
+    settings_for = run.with_output(lambda model: {'max_tokens': 65536, 'openai_reasoning_effort': 'high'}, 'the lead', 131072)
+    assert settings_for('the lead') == {'max_tokens': 131072, 'openai_reasoning_effort': 'high'}
+    assert settings_for('a builder')['max_tokens'] == 65536
