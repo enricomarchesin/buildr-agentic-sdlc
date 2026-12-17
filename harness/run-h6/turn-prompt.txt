@@ -1,0 +1,7 @@
+Before any agent starts, go over your own plan once more beside the specification, this time for one thing only.
+
+{topic}
+
+Where the answer to any of these matters to the specification, the plan says what the program must do about it, and which area carries that. Where your plan does not say it yet, or says it wrong, change it. Leave everything else as it is: what the plan already settles must still be there afterwards.
+
+Then call `plan` again with the whole plan: PLAN.md, the areas and the check, as before. Keep the plan as short as it can be and still let the parts fit. If nothing has to change, call `plan` with the plan as it is.

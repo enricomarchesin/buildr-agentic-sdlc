@@ -1,0 +1,1 @@
+Take special care with rules that meet over time. For each thing that waits, repeats, expires or starts again, ask what happens when another rule, a restart or a lost connection arrives while it is under way, and which one wins.

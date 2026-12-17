@@ -1,0 +1,1 @@
+Take special care at the program's boundary, wherever it meets something it does not control: the operating system, the filesystem, the network, other processes. At each of these points, ask how the other side can fail, stall or go away, how the program would find out, and what the language and its libraries do by default when that happens.

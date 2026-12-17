@@ -1,0 +1,68 @@
+"""The lead's three turns over its own plan, with a stand-in model and real git:
+cd harness/run-h6 && uv run --frozen --project ../run-h4 pytest -q tests"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import run  # noqa: E402 - puts H5 on the path and its turns in place
+import base  # noqa: E402
+import team  # noqa: E402
+import turn  # noqa: E402
+
+from pydantic_ai.messages import ModelResponse, ThinkingPart, ToolCallPart, UserPromptPart  # noqa: E402
+from pydantic_ai.models.function import DeltaThinkingPart, DeltaToolCall, FunctionModel  # noqa: E402
+
+
+def planned(tmp_path, monkeypatch, fails_at=None):
+    """A lead that hands in `plan 0`, `plan 1`, … and what each request held: the last prompt and how much thinking."""
+    seen = []
+
+    async def scripted(messages, info):
+        prompts = [part.content for message in messages for part in message.parts if isinstance(part, UserPromptPart)]
+        thinking = sum(isinstance(part, ThinkingPart) for message in messages if isinstance(message, ModelResponse) for part in message.parts)
+        seen.append((prompts[-1], thinking))
+        if len(prompts) - 1 == fails_at:
+            raise RuntimeError('the model is gone')
+        yield {0: DeltaThinkingPart(content='hm')}
+        plan = {'plan': f'plan {len(prompts) - 1}', 'areas': [{'id': 'one', 'title': 'One', 'build': 'one.txt'}], 'check': ['true']}
+        yield {1: DeltaToolCall(name='plan', json_args=json.dumps(plan))}
+
+    monkeypatch.setattr(turn, 'build_model', lambda *, run, session, model: FunctionModel(stream_function=scripted))
+    monkeypatch.setattr(turn, 'settings_for', lambda model: None)
+
+    def crew(where):
+        (where / 'repo').mkdir(parents=True)
+        base.sh('git', 'init', '-q', cwd=where / 'repo')
+        return team.Team(run='r', archive=where, spec='the spec', planner='stand-in', worker='stand-in', sandboxes=None, say=lambda text, flush: None)
+
+    lead = crew(tmp_path / 'a')
+    assert asyncio.run(lead.make_plan(time.time() + 60))
+    return lead, crew(tmp_path / 'b'), seen
+
+
+def test_one_topic_a_turn_and_the_last_plan_counts(tmp_path, monkeypatch):
+    lead, other, seen = planned(tmp_path, monkeypatch)
+    assert list(run.TOPICS) == ['1-boundary', '2-time', '3-operator']
+    assert len(seen) == 4 and seen[0][0] == team.PLAN.replace('{spec}', 'the spec'), "H5's own prompt first"
+    for (prompt, thinking), topic in zip(seen[1:], run.TOPICS.values()):
+        assert topic in prompt and sum(other_topic in prompt for other_topic in run.TOPICS.values()) == 1
+        assert thinking == 0, 'no turn is sent the thinking of those before it'
+    assert (lead.repo / 'PLAN.md').read_text() == 'plan 3\n' and lead.plan.plan == 'plan 3'
+    assert [ended['status'] for ended in lead.record['turns']] == ['success'] * 3
+
+    other.take_plan(lead.archive)
+    given = [part for message in other.history for part in message.parts if isinstance(part, ToolCallPart)]
+    assert other.plan.plan == 'plan 3' and len(given) == 4, 'a plan built again is the last one, with the whole conversation'
+
+
+def test_a_turn_that_fails_leaves_the_plan_as_it_was(tmp_path, monkeypatch):
+    lead, _, _ = planned(tmp_path, monkeypatch, fails_at=2)
+    assert [ended['status'] for ended in lead.record['turns']] == ['success', 'error', 'error']
+    assert lead.plan.plan == 'plan 1' and (lead.repo / 'PLAN.md').read_text() == 'plan 1\n'

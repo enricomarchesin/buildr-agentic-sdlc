@@ -1,0 +1,32 @@
+# harness/run-h6/
+
+H6: H5's team, whose lead goes over its own plan three times before any agent starts, one topic a turn.
+`adr/008-one-topic-a-turn.md` says why, what was rejected and what the builds showed.
+
+    sh harness/run-h6/build.sh [SPEC]
+
+With a local lead on the cluster's Raspberry Pis, as its builds were made:
+
+    HEATCTL_CAGE=kube HEATCTL_POD_ARCH=arm64 HEATCTL_PLANNER=s256/sushi/hy4-flash HEATCTL_LEAD_EFFORT=high \
+    HEATCTL_BUILD_TIMEOUT=5400 HEATCTL_STITCH_TIMEOUT=3600 sh harness/run-h6/build.sh
+
+The program, the other prompts, the settings and the sandboxes are H5's, from `../run-h5`, and its README holds here too.
+
+| File | What it is |
+|---|---|
+| `run.py` | puts the three turns after H5's plan and starts H5's run |
+| `turn-prompt.txt` | what the lead is told at each turn, around the topic |
+| `topics/` | one file a turn, in their order: the program's boundary, rules that meet over time, what the operator reads |
+| `build.sh` | `run.py` in H4's Python environment |
+| `tests/` | one topic a turn, the last plan counts, a turn that fails leaves the plan as it was |
+
+    cd harness/run-h6 && uv run --frozen --project ../run-h4 pytest -q tests
+
+## The turns
+
+They go on in the lead's own conversation. A turn gets the specification, every version of the plan so far and one topic, and hands in the
+whole plan again. It is not sent the thinking of the turns before it. The last plan handed in is the one that is built. A turn that fails leaves the plan
+as it was. In the archive, `lead/plan-as-led.messages.json` is the first plan, `lead/plan-<topic>.messages.json` each turn with its thinking, and
+`lead/plan.messages.json` the conversation as the build goes on from it. `HEATCTL_PLAN_FROM` and `HEATCTL_STITCH_FROM` work as in H5.
+
+To add a topic, add a file to `topics/`. Name a place to look, not what will be found there.

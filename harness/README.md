@@ -29,6 +29,7 @@ harness/
                         builds only, not a version; ADR 006 and its README
   run-h5/               H5: a team. A lead plans, an agent builds each area in a sandbox of its own, the lead
                         puts the whole together; ADR 007 and its README
+  run-h6/               H6: H5's team, its lead going over its own plan three times, one topic a turn; ADR 008 and its README
 ```
 
 H0 has no run records. The vendor harness streams each session as messages, tool calls and

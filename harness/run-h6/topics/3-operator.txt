@@ -1,0 +1,1 @@
+Take special care with what the people who run the program will read: error messages, command output, logs, documentation. For each mistake or failure the specification says they must be told about, ask what exactly they would read, whether it tells them what is wrong and where, and who is to test that the message is right, not only that there is one.
