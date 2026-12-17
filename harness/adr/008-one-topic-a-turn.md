@@ -53,7 +53,7 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
   | `1ce6` | 10 | 15 | yes |
 
   Nine plans by the same model written in one go, with one prompt or another, settle 5 to 12. The bar set before the last two was 14 for both, and one missed it: it helps, and it is not steady.
-- **All three programs live on with their output closed,** where the rejected paragraph gave none of three:
+- **All three programs live on with their output closed,** where the rejected paragraph gave none of three. Each is graded with three repeats:
 
   | Build, from | Machine checks failed, of 37 | Time, without the plan and its turns |
   |---|---|---|
@@ -71,6 +71,7 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
 - **`f1df` does not turn the relays off when it is stopped:** it closes the connection at the same moment. The plan has the fault, the eighteen questions had passed it, and the lead's own test looked at the exit and not at the relays.
 - **How these builds were made.** The turns were first taken by a script, outside the harness, and each plan was then built with H5 (`HEATCTL_PLAN_FROM`). This directory was written afterwards, with the same words in the same
   order. One thing differs: the thinking behind the first plan is no longer in the conversation the lead goes on with at the end.
+  One plan has been made with it since, in 19 minutes with its turns, and not built: it did not name the trap as first handed in, and does after the first turn.
 - **The topics were written knowing some of the faults,** the closed output among them. They name places to look, and no fault, clause or remedy. The eighteen questions are grouped by the same topics, which favours these plans.
 - **What is still not possible:** a local plan to rely on, a program better as a whole, and to say what the turns do for the strongest model.
 
