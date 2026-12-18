@@ -10,6 +10,9 @@ Everything else is H5's, from `../run-h5`: its program, its prompts, its setting
 `HEATCTL_PLAN_TIMEOUT` is 3600 seconds by default, for the plan and its three turns together, and `HEATCTL_LEAD_OUTPUT`
 is new: the most tokens one reply of the lead may have, thinking included, in place of H4's for its model. A lead that
 thinks for longer than that hands in nothing.
+
+`HEATCTL_LEAD_THINKING_BACK=0`, for a trial: within a conversation, the lead is not sent its own earlier thinking, only
+what it said and did. By default it is, as H4 sends it for the model.
 """
 
 from __future__ import annotations
@@ -75,6 +78,20 @@ def with_output(settings_for, lead: str, tokens: int):
 
 if tokens := team.setting('LEAD_OUTPUT', 0):
     turn.settings_for = with_output(turn.settings_for, team.setting('PLANNER', 'claude-opus-5-5'), tokens)
+
+
+def without_thinking_back(build_model, lead: str):
+    """H4's models, the lead's not sent its own earlier thinking within a conversation: only what it said and did."""
+    def build(*, run: str, session: str, model: str):
+        built = build_model(run=run, session=session, model=model)
+        if model == lead:
+            built.profile = {**built.profile, 'openai_chat_send_back_thinking_parts': False}
+        return built
+    return build
+
+
+if not team.setting('LEAD_THINKING_BACK', 1):
+    turn.build_model = without_thinking_back(turn.build_model, team.setting('PLANNER', 'claude-opus-5-5'))
 
 
 if __name__ == '__main__':

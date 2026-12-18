@@ -72,3 +72,24 @@ def test_another_output_limit_for_the_lead_alone():
     settings_for = run.with_output(lambda model: {'max_tokens': 65536, 'openai_reasoning_effort': 'high'}, 'the lead', 131072)
     assert settings_for('the lead') == {'max_tokens': 131072, 'openai_reasoning_effort': 'high'}
     assert settings_for('a builder')['max_tokens'] == 65536
+
+
+def test_the_lead_may_be_kept_from_its_own_earlier_thinking():
+    from pydantic_ai.messages import ModelRequest, TextPart
+    from pydantic_ai.models import ModelRequestParameters
+    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.providers.openai import OpenAIProvider
+
+    def model(*, run, session, model):
+        return OpenAIChatModel(model, provider=OpenAIProvider(base_url='http://proxy.invalid/v1', api_key='k'))
+
+    build = run.without_thinking_back(model, 'the lead')
+    said = [ModelRequest(parts=[UserPromptPart(content='go')]),
+            ModelResponse(parts=[ThinkingPart(content='long thoughts', id='reasoning_content', provider_name='openai'), TextPart(content='done')],
+                          provider_name='openai')]
+
+    def sent(model):
+        return json.dumps(asyncio.run(model._map_messages(said, ModelRequestParameters())))
+
+    assert 'long thoughts' in sent(build(run='r', session='s', model='a builder')), 'the others as H4 makes them'
+    assert 'long thoughts' not in sent(build(run='r', session='s', model='the lead')) and 'done' in sent(build(run='r', session='s', model='the lead'))
