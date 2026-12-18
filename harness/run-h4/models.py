@@ -42,7 +42,7 @@ LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash
                 's256/strata/Qwen3.8-Flash-Next IQ3_S', 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
                 's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b',
-                's256/sushi/deepseek-v4.1-flash', 's256/sushi/hy4-flash')
+                's256/sushi/deepseek-v4.1-flash', 's256/sushi/hy4-flash', 's256/sushi/deepseek-v4.1-flash-loop')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
@@ -78,6 +78,7 @@ SUMMARY_MODELS = {
     's256/splash/qwen3.8-27b': 's256/splash/qwen3.8-27b',  # taken as the other 27B names': honours `enable_thinking: false`; not probed
     's256/sushi/deepseek-v4.1-flash': 's256/sushi/deepseek-v4.1-flash',  # honours `enable_thinking: false` (probed 10 December 2026)
     's256/sushi/hy4-flash': 's256/sushi/hy4-flash',  # so does this one (probed 11 December 2026)
+    's256/sushi/deepseek-v4.1-flash-loop': 's256/sushi/deepseek-v4.1-flash-loop',  # taken as the plain one's; not probed
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -106,6 +107,7 @@ CONTEXT_WINDOWS = {
     's256/splash/qwen3.8-27b': 262_144,  # taken as the other 27B names'; not read off the server (7 December 2026)
     's256/sushi/deepseek-v4.1-flash': 1_000_000,  # as the proxy lists it (10 December 2026)
     's256/sushi/hy4-flash': 1_048_576,  # as the proxy lists it (11 December 2026)
+    's256/sushi/deepseek-v4.1-flash-loop': 1_000_000,  # as the proxy lists it (18 December 2026)
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -162,6 +164,9 @@ PROFILES = {
     # takes two leading system messages (probed 10 December 2026).
     's256/sushi/deepseek-v4.1-flash': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
                                                             {'context_window': context_window('s256/sushi/deepseek-v4.1-flash')}),
+    # The same model on Sushi behind the operator's looping adapter (18 December 2026), taken as the plain one.
+    's256/sushi/deepseek-v4.1-flash-loop': lambda: merge_profile(DeepSeekProvider.model_profile('deepseek-flash'),
+                                                                 {'context_window': context_window('s256/sushi/deepseek-v4.1-flash-loop')}),
     # Qwen 3.6 35B, with the window its server gives it, and the alias that writes its summaries.
     'Qwen3.6-35B-A3B:coding': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:coding'),
     'Qwen3.6-35B-A3B:nothink': lambda: local_profile('qwen3.6-35b', 'Qwen3.6-35B-A3B:nothink'),
@@ -278,7 +283,7 @@ medium with a 32,768-token budget on the server, so no effort is sent and a repl
 template renders no effort (the same prompt size at every one, 3 December 2026) and it thinks by default."""
 LOCAL_64K_SERVER_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT)
 
-LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b', 's256/sushi/deepseek-v4.1-flash')
+LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b', 's256/sushi/deepseek-v4.1-flash', 's256/sushi/deepseek-v4.1-flash-loop')
 """Local models asked for medium effort with the xhigh models' output limit. Qwen 4 35B-A3B on Splash, by the author's
 choice of 4 December 2026: medium effort sent by H4, with a 32,768-token thinking budget. Its prompt hardly changes
 with the effort (24 tokens at every one but xhigh's 25), but the server acts on it: llama-swap's `:nothink` alias of
