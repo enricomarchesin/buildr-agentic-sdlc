@@ -43,7 +43,7 @@ LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash
                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
                 's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b',
                 's256/sushi/deepseek-v4.1-flash', 's256/sushi/hy4-flash', 's256/sushi/deepseek-v4.1-flash-loop',
-                's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash')
+                's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/omlx/muse-glimmer-1.5-30b')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
@@ -82,6 +82,7 @@ SUMMARY_MODELS = {
     's256/sushi/deepseek-v4.1-flash-loop': 's256/sushi/deepseek-v4.1-flash-loop',  # taken as the plain one's; not probed
     's256/sushi/nemochonk-flash-422b-a24b': 's256/sushi/nemochonk-flash-422b-a24b',  # its own; not probed
     's256/omlx/nemochonk-flash': 's256/omlx/nemochonk-flash',  # the same model in another quantization (oq4e), on oMLX; not probed
+    's256/omlx/muse-glimmer-1.5-30b': 's256/omlx/muse-glimmer-1.5-30b',  # thinks even with `enable_thinking: false` (944 tokens on a two-sentence summary, probed 19 December 2026)
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
 that sets thinking on and overrides what a request asks, so its summaries come from another alias of the same
@@ -113,6 +114,7 @@ CONTEXT_WINDOWS = {
     's256/sushi/deepseek-v4.1-flash-loop': 1_000_000,  # as the proxy lists it (18 December 2026)
     's256/sushi/nemochonk-flash-422b-a24b': 1_048_576,  # as the proxy lists it (18 December 2026)
     's256/omlx/nemochonk-flash': 262_144,  # as the proxy lists it (18 December 2026)
+    's256/omlx/muse-glimmer-1.5-30b': 1_048_576,  # as the proxy lists it (19 December 2026)
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
 200,000 for a model it does not know, which for the first builder is past its real window."""
@@ -197,6 +199,9 @@ PROFILES = {
                                                                   {'context_window': context_window('s256/sushi/nemochonk-flash-422b-a24b')}),
     's256/omlx/nemochonk-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'),
                                                        {'context_window': context_window('s256/omlx/nemochonk-flash')}),
+    # A worker in Qwen 4's place: its template takes two leading system messages, it calls tools, and its thinking
+    # comes in `reasoning_content` (probed 19 December 2026).
+    's256/omlx/muse-glimmer-1.5-30b': lambda: OpenAIModelProfile(context_window=context_window('s256/omlx/muse-glimmer-1.5-30b')),
     # Qwen 3.8 Flash Next in Unsloth's UD-Q6_K_XL, served by Strata, with the framework's profile for the family.
     's256/strata/qwen3.8-flash-next-q6': lambda: local_profile('qwen3.8-flash-next', 's256/strata/qwen3.8-flash-next-q6'),
     's256/strata/unsloth-ud-q6_k_xl': lambda: local_profile('qwen3.8-flash-next', 's256/strata/unsloth-ud-q6_k_xl'),
@@ -294,7 +299,8 @@ medium with a 32,768-token budget on the server, so no effort is sent and a repl
 template renders no effort (the same prompt size at every one, 3 December 2026) and it thinks by default."""
 LOCAL_64K_SERVER_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT)
 
-LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b', 's256/sushi/deepseek-v4.1-flash', 's256/sushi/deepseek-v4.1-flash-loop')
+LOCAL_64K_MEDIUM = ('s256/splash/qwen4-35b-a3b', 's256/sushi/deepseek-v4.1-flash', 's256/sushi/deepseek-v4.1-flash-loop',
+                    's256/omlx/muse-glimmer-1.5-30b')
 """Local models asked for medium effort with the xhigh models' output limit. Qwen 4 35B-A3B on Splash, by the author's
 choice of 4 December 2026: medium effort sent by H4, with a 32,768-token thinking budget. Its prompt hardly changes
 with the effort (24 tokens at every one but xhigh's 25), but the server acts on it: llama-swap's `:nothink` alias of
