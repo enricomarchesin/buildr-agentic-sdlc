@@ -11,8 +11,9 @@ Everything else is H5's, from `../run-h5`: its program, its prompts, its setting
 is new: the most tokens one reply of the lead may have, thinking included, in place of H4's for its model. A lead that
 thinks for longer than that hands in nothing.
 
-`HEATCTL_LEAD_THINKING_BACK=0`, for a trial: within a conversation, the lead is not sent its own earlier thinking, only
-what it said and did. By default it is, as H4 sends it for the model.
+`HEATCTL_LEAD_THINKING_BACK`: with 0, within a conversation the lead is not sent its own earlier thinking, only what it
+said and did; with 1 it is, as H4 sends it for the model. By default it is sent, except to the models of
+`NO_THINKING_BACK`, which copy it out again step after step until their time is gone (ADR 008).
 """
 
 from __future__ import annotations
@@ -90,7 +91,16 @@ def without_thinking_back(build_model, lead: str):
     return build
 
 
-if not team.setting('LEAD_THINKING_BACK', 1):
+NO_THINKING_BACK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash')
+"""Mistral 5 Nemochonk Flash, as served two ways: the leads that are not sent their own earlier thinking unless asked."""
+
+
+def thinking_back(lead: str) -> bool:
+    """Whether this lead is sent its own earlier thinking: the setting if it is given, else by the model."""
+    return bool(team.setting('LEAD_THINKING_BACK', 0 if lead in NO_THINKING_BACK else 1))
+
+
+if not thinking_back(team.setting('PLANNER', 'claude-opus-5-5')):
     turn.build_model = without_thinking_back(turn.build_model, team.setting('PLANNER', 'claude-opus-5-5'))
 
 

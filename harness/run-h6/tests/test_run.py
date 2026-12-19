@@ -93,3 +93,13 @@ def test_the_lead_may_be_kept_from_its_own_earlier_thinking():
 
     assert 'long thoughts' in sent(build(run='r', session='s', model='a builder')), 'the others as H4 makes them'
     assert 'long thoughts' not in sent(build(run='r', session='s', model='the lead')) and 'done' in sent(build(run='r', session='s', model='the lead'))
+
+
+def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
+    monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
+    assert run.thinking_back('claude-opus-5-5') and run.thinking_back('s256/sushi/hy4-flash'), 'as H4 sends it, by default'
+    assert not run.thinking_back('s256/omlx/nemochonk-flash') and not run.thinking_back('s256/sushi/nemochonk-flash-422b-a24b')
+    monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '1')
+    assert run.thinking_back('s256/omlx/nemochonk-flash'), 'the setting, when given, decides'
+    monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '0')
+    assert not run.thinking_back('claude-opus-5-5')
