@@ -10,6 +10,10 @@ With a local lead on the cluster's Raspberry Pis, as its builds were made:
     HEATCTL_CAGE=kube HEATCTL_POD_ARCH=arm64 HEATCTL_PLANNER=s256/sushi/hy4-flash HEATCTL_LEAD_EFFORT=high \
     HEATCTL_BUILD_TIMEOUT=5400 HEATCTL_STITCH_TIMEOUT=3600 sh harness/run-h6/build.sh
 
+With Mistral 5 Nemochonk Flash in its place (`s256/omlx/nemochonk-flash`), the lead is not sent its own earlier thinking, which it copies out again step after
+step: `HEATCTL_LEAD_THINKING_BACK` is 0 for that model unless set, and 1 for every other. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200` and
+`HEATCTL_LEAD_REQUESTS=300`.
+
 With DeepSeek V4.1 Flash in its place, add `HEATCTL_LEAD_OUTPUT=131072`: one of its first three plans was thought about up to the 65,536 tokens
 of a reply and never written.
 

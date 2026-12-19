@@ -1,6 +1,6 @@
 # heatctl — specification
 
-Spec version: 1.1
+Spec version: 1.2
 
 ## 1. Purpose
 
@@ -219,9 +219,10 @@ Any other topic is ignored. A payload that cannot be parsed is ignored and logge
 
 - R2: **broker loss.** `heatctl` keeps running, reconnects with backoff capped at 60 s, logs
   each disconnect and reconnect, and after reconnecting resubscribes and re-sends to every
-  relay the state it last commanded. A change decided while the broker was away is sent then,
-  and is a switch from that moment (B7). A change that is waiting under B7 keeps waiting: a
-  reconnect is not a reason to switch early.
+  relay the state it last commanded. A relay it has not commanded since its start is sent its
+  desired state, once the start is over (R4). A change decided while the broker was away is
+  sent then, and is a switch from that moment (B7). A change that is waiting under B7 keeps
+  waiting: a reconnect is not a reason to switch early.
 - R3: **bad input.** Malformed payloads, unknown topics, and readings outside −40 to 85 °C,
   checked before any conversion, are ignored and logged. None of them stops `heatctl`.
 - R4: **start.** On start, `heatctl` knows nothing from earlier runs (C7). It requests the

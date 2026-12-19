@@ -2,7 +2,7 @@
 
 Version: H6
 Axis: control
-Date: 2026-12-17
+Date: 2026-12-17, with the builds of 18 and 19 December added
 Status: accepted
 
 ## Context
@@ -39,6 +39,9 @@ and to hand in the whole of it again. The three are, in this order:
 
 The last plan is built. Earlier thinking is not sent back, so each turn thinks afresh. Nothing is run and nobody else reads the plan. All the rest is H5's.
 
+One lead is treated differently after the plan too. Mistral 5 Nemochonk Flash, in the lead's last part, is not sent its own earlier thinking, only what it said and did
+(`HEATCTL_LEAD_THINKING_BACK`, by the model unless set). Every other lead is sent it, as before.
+
 Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its plan.
 
 ## Consequences
@@ -65,9 +68,34 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
 - **With another local lead, DeepSeek V4.1 Flash of 14 December,** three plans and three builds, Qwen 4 building, each graded with three repeats. Two of its plans name the trap before any turn, and the turns add 2 and 3 of the 18 points; one plan
   was never written, its thinking cut at the 65,536 tokens of a reply, so the lead's replies may now have 131,072 (`HEATCTL_LEAD_OUTPUT`). The builds fail 1, 2 and 1 checks (F3.AC4; F1.AC2 and B8; B8), and all three live on with their output closed.
   The version of the same model two months older, from one plan without the turns, gave builds failing 1, 3 and 2, two of them dead of it. Two things changed there at once.
-- **The programs as a whole are not shown to be better.** 3, 1 and 2 checks failed are the same numbers as the rejected paragraph's, and H5's prompt gave 0, 1, 2, 2 and 20 with the same two models.
+- **With a bigger local lead, Mistral 5 Nemochonk Flash (422 billion parameters, 24 billion active),** Qwen 4 building, each build graded with three repeats.
+  Its plans settle 7 to 12 of the 18 points as first handed in and 15 to 18 after the turns, ten plans of ten; one settles all 18. None names the trap before the boundary turn, and nine of the ten do after it.
+
+  | Build | Served by | Its plan, of 18 | Earlier thinking sent back | Machine checks failed, of 37 |
+  |---|---|---|---|---|
+  | `06a2` | Sushi | 16 | yes | none; its lead never handed in |
+  | `7a69` | Sushi | 17 | yes | all: no README was written. With the program's own help, 33 pass |
+  | `b597` | Sushi | 17 | yes | 1: F1.AC2 |
+  | `6c71` | oMLX | 17 | yes | none |
+  | `71ff` | oMLX | 17 | yes | none |
+  | `e039` | oMLX | 16 | no | none |
+  | `20f0` | oMLX | 17 | no | none |
+  | `301c` | oMLX | 15 | no | none; its lead was still working when its time ran out |
+
+  A sixth build on oMLX was lost twice to the server's memory. After `7a69`, whose agent for one area used its 120 requests and whose lead used its 200 going round in a loop, the builds on oMLX
+  were given 200 and 300 (`HEATCTL_WORKER_REQUESTS`, `HEATCTL_LEAD_REQUESTS`); H5's defaults are unchanged. Five builds in a row fail no check, where H5 with the strongest model leading gave three in five.
+  **How much of that is the turns is not known:** none of this model's plans was built without them, and the limits, the server and the quantization changed between the first three builds and the rest.
+- **That lead copies its own earlier thinking.** In `06a2` the lead's last part wrote out, step after step, the thinking of the step before, at times word for word, until its 90 minutes were gone. Its last part
+  done again without its earlier thinking in the conversation (`154e`) thought in short steps, handed in after 41 minutes and failed no check; its code was preferred to `06a2`'s, six verdicts to none. Over seven runs,
+  29 copied replies, all where the thinking was sent back, and none in the four where it was not. On two servers and in two quantizations, so it is the model's, or its quantizations'. Two runs that sent it back never copied:
+  their history was being cut short by H4's compaction. So this lead is not sent its earlier thinking, and the others are.
+- **`301c` is in the house** since 19 December 2026, the first build there with no cloud model in it (`fixture/DEPLOYED.md`, `builds/`). Of the five builds compared on code it won its four pairs. Against the builds that
+  have run the house: preferred to `2f39`, four verdicts to two and six to none in a round of three; level with `7d99`, three to three twice. In that round `2f39` and `7d99` were level too, where H5's ADR has six to none:
+  six verdicts are a noisy measure.
+- **With the smaller leads the programs as a whole are not shown to be better.** 3, 1 and 2 checks failed are the same numbers as the rejected paragraph's, and H5's prompt gave 0, 1, 2, 2 and 20 with the same two models.
 - **What regressed:**
-  - **Time.** 10 to 13 minutes more before any agent starts. No model is paid for.
+  - **Time.** 10 to 13 minutes more before any agent starts, about a quarter of an hour with Nemochonk. No model is paid for. A whole build with Nemochonk leading takes its plan and turns 20 to 33 minutes, its areas 21 to 66
+    and its last part 48 to 90, where the strongest model alone took 34 for everything.
   - **Length.** The plans end at about 3,400 words, close to twice what was first handed in.
   - **A turn can undo another.** In all three plans a relay already offline at the start was dealt with in some version, and lost in a later one.
   - **A long plan contradicts itself more easily.** `d299` accepts an empty list of days because a comment in its plan says one thing and the rule another.
@@ -76,7 +104,7 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
   order. One thing differs: the thinking behind the first plan is no longer in the conversation the lead goes on with at the end.
   One plan has been made with it since, in 19 minutes with its turns, and not built: it did not name the trap as first handed in, and does after the first turn.
 - **The topics were written knowing some of the faults,** the closed output among them. They name places to look, and no fault, clause or remedy. The eighteen questions are grouped by the same topics, which favours these plans.
-- **What is still not possible:** a local plan to rely on, a program better as a whole, and to say what the turns do for the strongest model.
+- **What is still not possible:** a small local lead to rely on; to say how much the turns do for the bigger one, or for the strongest model; and a measure of a plan that the builds bear out for every model.
 
 ## If your product differs
 
@@ -88,4 +116,4 @@ the next, and choose the things from what your product touches and does not cont
 - Spec: `spec/SPEC.md`, version 1.1
 - ADRs: 007 for the team
 - Post:
-- Deep dive:
+- Deep dive: https://buildr.zone/episodes/08-plan-smarter/
