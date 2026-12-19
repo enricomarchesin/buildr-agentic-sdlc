@@ -8,12 +8,12 @@ fails.
 
 | | |
 |---|---|
-| Build | `team-20261207t205648z-2f39`, H5: Opus 5.5 leading a team of Qwen 4 35B-A3B agents, spec 1.0; preferred on code to the build before it, 6 verdicts to 0, and to the other eligible build of its version, 4 to 2 |
-| Running since | 14 December 2026, 11:54:02 UTC |
-| Soak | 14 to 15 December 2026, its first day |
-| Accepted | 15 December 2026 |
-| Before it | `h0-20261113T121238Z-7d99`, accepted 18 November 2026 after its soak, ran from 15 November to 14 December; kept on the Pi as `/usr/local/bin/heatctl.7d99`, to roll back to. `heatctl.0559` and `heatctl.c300` remain |
-| Known before the soak | built from spec 1.0, it does not meet the two criteria spec 1.1 added, F5.AC7 and F5.AC8: after a broker reconnect a change that is waiting out `min_switch_interval` is applied early, and a command that could not be sent counts as a switch. Neither is about safety; the relays' own off timers stand |
+| Build | `team-20261219t023239z-301c`, H6: Mistral 5 Nemochonk Flash leading a team of Qwen 4 35B-A3B agents, spec 1.1, no cloud model in it; every machine check passed, and preferred on code to the build before it |
+| Running since | 19 December 2026, 18:50:25 UTC |
+| Soak | under way |
+| Accepted | not yet |
+| Before it | `team-20261207t205648z-2f39`, accepted 15 December 2026 after its first day, ran from 14 to 19 December; kept on the Pi as `/usr/local/bin/heatctl.2f39`, to roll back to. `heatctl.7d99`, `heatctl.0559` and `heatctl.c300` remain |
+| Known before the soak | its lead was still editing and testing when its time ran out, so the tree is as the lead left it; the hidden checks passed on that tree three times over. Nobody has read its code for faults the checks cannot see. Its status socket is named after the user that runs it, so `status` runs as the service's user |
 
 ## The house it runs in
 
@@ -109,3 +109,13 @@ heated it, and the broker never disconnected.
 | 14 Dec 20:27 to 15 Dec 09:41 | No restart, no sensor stale; the longest gap in a temperature sensor's reports 19 minutes. Two heating runs of the day zone, 31 and 35 minutes, each off at the top of the band. The bath relay dropped off the network 95 times, about seven an hour, `off` sent at each return |
 | 15 Dec 09:48:28 | The bath relay reported itself on with nothing calling for heat. `heatctl` waited out `confirm_timeout`, 30 seconds, logged the mismatch and sent `off` (B8) |
 | 15 Dec 10:31 | Read last before accepting: no restart, 2,196 control cycles, five heating runs of the day zone of 26 to 35 minutes, no sensor stale since the first afternoon. The bath relay had dropped off the network 111 times, `off` sent at each return |
+
+## The soak of `301c`
+
+Under way.
+
+| When (UTC) | What happened |
+|---|---|
+| 19 Dec 18:45 | Before the switch: both relays' own off timers read back from the relays, 1,800 s on each; both zones off, no demand; the live configuration validated by the new build |
+| 19 Dec 18:50:25 | Deployed. The build before it sent `off` to both relays and stopped; this one connected to the broker in the same second. The unit runs it with its own drop-in: `heatctl run --config <file> --runtime-dir=/run/heatctl` |
+| 19 Dec 18:52:11 | First control cycle, 1 min 46 s after the start, once every room had a temperature and before `startup_grace` ended: no zone degraded, no demand, `off` sent to both relays |
