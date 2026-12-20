@@ -23,6 +23,7 @@ The program, the other prompts, the settings and the sandboxes are H5's, from `.
 |---|---|
 | `run.py` | puts the three turns after H5's plan and starts H5's run |
 | `turn-prompt.txt` | what the lead is told at each turn, around the topic |
+| `stitch-fresh-prompt.txt` | the last part done again from a fresh start (`HEATCTL_STITCH_FRESH`) |
 | `topics/` | one file a turn, in their order: the program's boundary, rules that meet over time, what the operator reads |
 | `build.sh` | `run.py` in H4's Python environment |
 | `tests/` | one topic a turn, the last plan counts, a turn that fails leaves the plan as it was |
@@ -37,3 +38,13 @@ as it was. In the archive, `lead/plan-as-led.messages.json` is the first plan, `
 `lead/plan.messages.json` the conversation as the build goes on from it. `HEATCTL_PLAN_FROM` and `HEATCTL_STITCH_FROM` work as in H5.
 
 To add a topic, add a file to `topics/`. Name a place to look, not what will be found there.
+
+## The last part again, in two passes
+
+A trial, not a version. With `HEATCTL_STITCH_FROM=<run>`, two settings change how the last part is done again:
+
+- `HEATCTL_STITCH_FRESH=1`: it starts a conversation of its own, not the lead's. It is told what a team built and where SPEC.md and
+  PLAN.md are (`stitch-fresh-prompt.txt`), then H5's task. `HEATCTL_PLANNER` is the model that does it, which may be another than the lead's.
+- `HEATCTL_STITCH_KEEP=1` as well, with `HEATCTL_STITCH_FROM` naming such a pass: what that pass left is kept, and a second pass goes on
+  from it, told what the first said when it handed in, or that it ran out of time. The plan and the areas are still the first run's
+  (`stitching_again_for` in `team.json`; the pass it went on from is `stitching_after`).

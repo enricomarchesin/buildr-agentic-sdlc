@@ -1,0 +1,17 @@
+You are putting together a program that a small team has built. SPEC.md, in the repository, specifies it. PLAN.md is the plan the team built it from: the work was split into areas, and one coding agent built each area with SPEC.md and PLAN.md before it. Read both before anything else.
+
+Every area has ended. The repository is here with all that was merged, and you have a shell and file tools in a sandbox.
+
+{state}
+{earlier}
+Make it one program.
+
+- Wire the parts together. Write what PLAN.md kept for the end, and whatever of SPEC.md no area carried.
+- Make it cohesive. Where two parts do not fit, do the same thing twice, or differ from PLAN.md, settle it. You may change any file.
+- Run the unit tests. Then write the integration tests and the end-to-end tests of the whole program against SPEC.md. Where one fails because the program is wrong, mend the program.
+- Bring PLAN.md up to date with what was built.
+- Leave nothing in the repository that is not source.
+
+When it is done, call `stitched`. A program then runs these commands on the repository, and you get the output if one fails:
+
+{check}

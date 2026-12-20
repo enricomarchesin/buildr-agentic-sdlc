@@ -19,6 +19,7 @@ said and did; with 1 it is, as H4 sends it for the model. By default it is sent,
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import sys
@@ -102,6 +103,47 @@ def thinking_back(lead: str) -> bool:
 
 if not thinking_back(team.setting('PLANNER', 'claude-opus-5-5')):
     turn.build_model = without_thinking_back(turn.build_model, team.setting('PLANNER', 'claude-opus-5-5'))
+
+
+FRESH = (HERE / 'stitch-fresh-prompt.txt').read_text()
+AFTER = ('\nA first pass of putting it together has been done, by another agent, and its work is in the repository: the commits after the '
+         "areas' (`git log`). {how}\n\nGo over the whole again against SPEC.md and PLAN.md: what it did, what it left undone, and what it got wrong.\n")
+first_take_over = team.Team.take_over
+
+
+def origin_of(earlier: Path) -> Path:
+    """The run whose plan and areas an archive's last part was done on: itself, or the run it took over, back to the first."""
+    while 'stitching_again_for' in (old := json.loads((earlier / 'team.json').read_text())):
+        earlier = Path(old['stitching_again_for'])
+    return earlier
+
+
+def take_over(self: team.Team, earlier: Path) -> None:
+    """H5's, and two settings for the last part done again. `HEATCTL_STITCH_FRESH=1`: it starts a conversation of its own,
+    not the lead's, told what it needs by `stitch-fresh-prompt.txt`; the plan and the areas are still the first run's.
+    `HEATCTL_STITCH_KEEP=1` as well: what the last part of `earlier` left is kept, and the new one goes on from it, told so."""
+    fresh, keep = team.setting('STITCH_FRESH', 0), team.setting('STITCH_KEEP', 0)
+    if keep and not fresh:
+        raise SystemExit('HEATCTL_STITCH_KEEP needs HEATCTL_STITCH_FRESH=1')
+    first_take_over(self, origin_of(earlier))
+    if not fresh:
+        return
+    self.history = None
+    self.record['stitch_fresh'] = True
+    told = ''
+    if keep:
+        shutil.rmtree(self.repo, ignore_errors=True)
+        team.sh('git', 'clone', '-q', str(earlier / 'repo'), str(self.repo))
+        last = json.loads((earlier / 'team.json').read_text()).get('stitch') or {}
+        how = (f"When it handed in, it said: \"{last['summary']}\"" if last.get('status') == 'success' and last.get('summary')
+               else 'It ran out of time before it handed in; what it left is in the last commit.')
+        told = AFTER.replace('{how}', how)
+        self.record['stitching_after'] = str(earlier)
+        self.say(f'the last part goes on from that of {earlier.name}')
+    team.STITCH = FRESH.replace('{earlier}', told)
+
+
+team.Team.take_over = take_over
 
 
 if __name__ == '__main__':

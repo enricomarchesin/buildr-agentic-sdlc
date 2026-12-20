@@ -95,6 +95,72 @@ def test_the_lead_may_be_kept_from_its_own_earlier_thinking():
     assert 'long thoughts' not in sent(build(run='r', session='s', model='the lead')) and 'done' in sent(build(run='r', session='s', model='the lead'))
 
 
+def test_the_last_part_again_from_a_fresh_start_then_a_second_pass_on_it(tmp_path, monkeypatch):
+    """The areas of a run have ended. A first pass starts a conversation of its own, not the lead's; a second pass
+    keeps what the first left and is told what it said."""
+    from pydantic_ai.workspaces import LocalWorkspaceBackend
+
+    told = []
+
+    async def scripted(messages, info):
+        prompts = [part.content for message in messages for part in message.parts if isinstance(part, UserPromptPart)]
+        made = sum(isinstance(part, ToolCallPart) for message in messages if isinstance(message, ModelResponse) for part in message.parts)
+        if 'Your area\n\n' in prompts[0]:
+            name, arguments = [('shell', {'command': 'echo right > one.txt'}), ('done', {'summary': 'one'})][made]
+        elif prompts[0].startswith('You are putting together'):
+            told.append(prompts[0])
+            second = 'A first pass' in prompts[0]
+            name, arguments = [('shell', {'command': f"echo pass > {'second' if second else 'first'}.txt"}),
+                               ('stitched', {'summary': 'second pass' if second else 'first pass'})][made]
+        else:
+            name, arguments = 'plan', {'plan': 'the plan', 'areas': [{'id': 'one', 'title': 'One', 'build': 'one.txt'}], 'check': ['test -f one.txt']}
+        yield {0: DeltaToolCall(name=name, json_args=json.dumps(arguments))}
+
+    monkeypatch.setattr(turn, 'build_model', lambda *, run, session, model: FunctionModel(stream_function=scripted))
+    monkeypatch.setattr(turn, 'settings_for', lambda model: None)
+    monkeypatch.setattr(team, 'STITCH', team.STITCH)
+
+    class Local(team.Team):
+        def _backend(self, sandbox, directory):
+            return LocalWorkspaceBackend(directory)
+
+    def crew(where):
+        (where / 'repo').mkdir(parents=True)
+        return Local(run=where.name, archive=where, spec='the spec', planner='stand-in', worker='stand-in', sandboxes=None, say=lambda text, flush: None)
+
+    first = crew(tmp_path / 'first')
+    (first.repo / 'SPEC.md').write_text('the spec\n')
+    base.sh('git', 'init', '-q', cwd=first.repo)
+    base.commit(first.repo, 'spec')
+
+    async def to_the_areas():
+        assert await first.make_plan(time.time() + 60)
+        await first.build_areas(time.time() + 60)
+
+    asyncio.run(to_the_areas())
+    first.save()
+    (first.repo / 'half.txt').write_text('the lead ran out of time\n')
+    base.commit(first.repo, 'the whole: as the lead left it')
+
+    monkeypatch.setenv('HEATCTL_STITCH_FRESH', '1')
+    one = crew(tmp_path / 'one')
+    one.take_over(first.archive)
+    assert one.history is None and not (one.repo / 'half.txt').exists() and (one.repo / 'one.txt').exists()
+    assert asyncio.run(one.stitch(time.time() + 60))
+    one.save()
+    assert 'PLAN.md is the plan' in told[0] and 'A first pass' not in told[0] and '- one: merged.' in told[0]
+    assert (one.repo / 'first.txt').exists()
+
+    monkeypatch.setenv('HEATCTL_STITCH_KEEP', '1')
+    two = crew(tmp_path / 'two')
+    two.take_over(one.archive)
+    assert (two.repo / 'first.txt').exists(), 'the first pass is kept'
+    assert two.record['stitching_again_for'] == str(first.archive) and two.record['stitching_after'] == str(one.archive)
+    assert asyncio.run(two.stitch(time.time() + 60))
+    assert 'When it handed in, it said: "first pass"' in told[-1]
+    assert (two.repo / 'first.txt').exists() and (two.repo / 'second.txt').exists()
+
+
 def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
     monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
     assert run.thinking_back('claude-opus-5-5') and run.thinking_back('s256/sushi/hy4-flash'), 'as H4 sends it, by default'
