@@ -11,7 +11,7 @@ With a local lead on the cluster's Raspberry Pis, as its builds were made:
     HEATCTL_BUILD_TIMEOUT=5400 HEATCTL_STITCH_TIMEOUT=3600 sh harness/run-h6/build.sh
 
 With Mistral 5 Nemochonk Flash in its place (`s256/omlx/nemochonk-flash`), the lead is not sent its own earlier thinking, which it copies out again step after
-step: `HEATCTL_LEAD_THINKING_BACK` is 0 for that model unless set, and 1 for every other. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200` and
+step: `HEATCTL_LEAD_THINKING_BACK` is 0 for that model unless set, and unset (all of it) for every other. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200` and
 `HEATCTL_LEAD_REQUESTS=300`.
 
 With DeepSeek V4.1 Flash in its place, add `HEATCTL_LEAD_OUTPUT=131072`: one of its first three plans was thought about up to the 65,536 tokens
@@ -49,5 +49,5 @@ A trial, not a version. With `HEATCTL_STITCH_FROM=<run>`, two settings change ho
   from it, told what the first said when it handed in, or that it ran out of time. The plan and the areas are still the first run's
   (`stitching_again_for` in `team.json`; the pass it went on from is `stitching_after`).
 
-`HEATCTL_LEAD_THINKING_LAST=N`, for any lead: it is sent the thinking of its N latest replies alone, in place of all of it or none
-(`HEATCTL_LEAD_THINKING_BACK`). The conversation as saved keeps all of it.
+`HEATCTL_LEAD_THINKING_BACK=N`, for any lead: it is sent the thinking of its N latest replies alone; 0 is none. Unset, it is sent
+all of it, or none for the models that copy it out again. The conversation as saved keeps all of it.
