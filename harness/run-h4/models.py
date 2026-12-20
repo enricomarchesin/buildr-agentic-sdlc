@@ -142,6 +142,11 @@ def local_profile(name: str, model: str) -> OpenAIModelProfile:
     )
 
 
+MISTRAL_CLOUD = {'context_window': 1_048_576, 'openai_chat_send_back_thinking_parts': 'field',
+                 'openai_chat_thinking_field': 'reasoning_content'}
+"""The two Mistral 5 models from the cloud: their window, and the field their thinking goes back in."""
+
+
 PROFILES = {
     'gpt-6-luna': lambda: LiteLLMProvider.model_profile('openai/gpt-6-luna'),
     'gemini-4-carbon': lambda: LiteLLMProvider.model_profile('google/gemini-4-carbon'),
@@ -219,9 +224,11 @@ PROFILES = {
     # Qwen 4 35B-A3B, served by Splash, with the framework's profile for the family.
     's256/splash/qwen4-35b-a3b': lambda: local_profile('qwen4-35b-a3b', 's256/splash/qwen4-35b-a3b'),
     # Mistral 5 Nemochonk Flash and Mistral 5 Nano from the cloud, on the proxy since 20 December 2026: the Sushi model's profile,
-    # with the 1,048,576-token window the proxy lists for both (the author: "1M ctx both").
-    'mistral-5-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), {'context_window': 1_048_576}),
-    'mistral-5-nano': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), {'context_window': 1_048_576}),
+    # with the 1,048,576-token window the proxy lists for both (the author: "1M ctx both"). Their thinking goes back in
+    # `reasoning_content` whatever field it came in: the cloud gives it in `reasoning` at times and drops that field when it is sent
+    # back (3e94's lead, 20 December 2026); it is still read from either.
+    'mistral-5-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), MISTRAL_CLOUD),
+    'mistral-5-nano': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), MISTRAL_CLOUD),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),

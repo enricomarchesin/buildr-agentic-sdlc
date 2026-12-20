@@ -138,6 +138,33 @@ def test_each_builder_is_reached_in_its_own_format(monkeypatch):
         assert local.profile.get('openai_chat_supports_multiple_system_messages') is False
 
 
+def test_the_mistral_cloud_models_send_their_thinking_back_in_reasoning_content(monkeypatch):
+    """The cloud gives a reply's thinking in `reasoning` at times and drops that field when it is sent back; read from either
+    field, it goes back in `reasoning_content`, in the request as the framework maps it."""
+    import asyncio
+
+    from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ThinkingPart, UserPromptPart
+    from pydantic_ai.models import ModelRequestParameters
+
+    import models
+
+    monkeypatch.setenv('HEATCTL_MODEL_URL', 'http://proxy.invalid:4000')
+    monkeypatch.setattr(models, 'read_key', lambda: 'test-key')
+    for model in ('mistral-5-flash', 'mistral-5-nano'):
+        built = models.build_model(run='r', session='s', model=model)
+        said = [ModelRequest(parts=[UserPromptPart(content='go')])]
+        for thought, field in (('came in reasoning', 'reasoning'), ('came in reasoning_content', 'reasoning_content')):
+            said += [ModelResponse(parts=[ThinkingPart(content=thought, id=field, provider_name=built.system), TextPart(content='said')],
+                                   provider_name=built.system),
+                     ModelRequest(parts=[UserPromptPart(content='on')])]
+        sent = asyncio.run(built._map_messages(said, ModelRequestParameters(), model_settings={}))
+        replies = [message for message in sent if message['role'] == 'assistant']
+        assert [reply.get('reasoning_content') for reply in replies] == ['came in reasoning', 'came in reasoning_content']
+        assert not any('reasoning' in reply for reply in replies)
+    # every other model keeps the framework's default, its thinking back in the field it came in
+    assert models.build_model(run='r', session='s', model='s256/sushi/nemochonk-flash').profile.get('openai_chat_send_back_thinking_parts', 'auto') == 'auto'
+
+
 def test_without_a_setting_the_coder_has_the_frameworks_own_instructions(monkeypatch):
     from agent import instructions_source, make_coder
     from pydantic_ai_harness.coder._instructions import coder_instructions
