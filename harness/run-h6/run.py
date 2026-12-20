@@ -137,7 +137,9 @@ def latest_thinking(build_model, lead: str, count: int):
         built = build_model(run=run, session=session, model=model)
         if model != lead:
             return built
-        built.profile = {**built.profile, 'openai_chat_send_back_thinking_parts': True}
+        # `'auto'`, the framework's default: the thinking goes back in the field it came in. `True` is none of the framework's
+        # values (`'auto'`, `'tags'`, `'field'`, `False`) and sent no thinking at all, until 20 December 2026.
+        built.profile = {**built.profile, 'openai_chat_send_back_thinking_parts': 'auto'}
         return LatestThinking(built, count)
     return build
 

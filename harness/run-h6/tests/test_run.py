@@ -183,6 +183,25 @@ def test_the_lead_may_be_sent_the_thinking_of_its_latest_replies_alone():
     assert [part.content for part in said[1].parts] == ['first', 'said'], 'the conversation keeps it all'
 
 
+def test_the_latest_thinking_reaches_the_server(monkeypatch):
+    """What goes out in the request itself, through H4's model and the framework's mapping, not only what the model is handed."""
+    import models
+    from pydantic_ai.messages import ModelRequest, TextPart
+    from pydantic_ai.models import ModelRequestParameters
+
+    monkeypatch.setenv('HEATCTL_MODEL_URL', 'http://proxy.invalid:4000')
+    monkeypatch.setattr(models, 'read_key', lambda: 'test-key')
+    lead = 's256/sushi/nemochonk-flash'
+    built = run.latest_thinking(models.build_model, lead, 1)(run='r', session='s', model=lead)
+    said = [ModelRequest(parts=[UserPromptPart(content='go')])]
+    for thought in ('first', 'second'):
+        said += [ModelResponse(parts=[ThinkingPart(content=thought, id='reasoning_content', provider_name='litellm'), TextPart(content='said')],
+                               provider_name='litellm'),
+                 ModelRequest(parts=[UserPromptPart(content='on')])]
+    sent = asyncio.run(built.wrapped._map_messages(built.latest_only(said), ModelRequestParameters(), model_settings={}))
+    assert [message.get('reasoning_content') for message in sent if message['role'] == 'assistant'] == [None, 'second']
+
+
 def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
     monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
     assert run.thinking_back('claude-opus-5-5') is None and run.thinking_back('s256/sushi/hy4-flash') is None, 'all of it, as H4 sends it, by default'
