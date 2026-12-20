@@ -43,7 +43,8 @@ LOCAL_MODELS = ('Qwen3.8-27B-ISTA-f16kv:thinking-medium', 'halogen-qwen3.8-flash
                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
                 's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b',
                 's256/sushi/deepseek-v4.1-flash', 's256/sushi/hy4-flash', 's256/sushi/deepseek-v4.1-flash-loop',
-                's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/omlx/muse-glimmer-1.5-30b')
+                's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/omlx/muse-glimmer-1.5-30b',
+                's256/sushi/nemochonk-flash')
 """H3's builders, as the proxy names them: the two Qwen 3.8 models, then DeepSeek V4 Flash, served on halogen's
 machine by another engine with its own quantisation, then Qwen 3.6 35B, Qwen 3.8 27B in Unsloth's Q4 quantisation and
 Qwen 3.8 Flash Next in ISTA's IQ3_S, Inkling 2 Mini in Unsloth's Q4, the same 27B again with a 16-bit KV cache and its default thinking, ISTA's IQ3_S of
@@ -82,6 +83,7 @@ SUMMARY_MODELS = {
     's256/sushi/deepseek-v4.1-flash-loop': 's256/sushi/deepseek-v4.1-flash-loop',  # taken as the plain one's; not probed
     's256/sushi/nemochonk-flash-422b-a24b': 's256/sushi/nemochonk-flash-422b-a24b',  # its own; not probed
     's256/omlx/nemochonk-flash': 's256/omlx/nemochonk-flash',  # the same model in another quantization (oq4e), on oMLX; not probed
+    's256/sushi/nemochonk-flash': 's256/sushi/nemochonk-flash',  # the same model at 2.4 bits a weight on Sushi; its summaries think at low effort (agent.py)
     's256/omlx/muse-glimmer-1.5-30b': 's256/omlx/muse-glimmer-1.5-30b',  # thinks even with `enable_thinking: false` (944 tokens on a two-sentence summary, probed 19 December 2026)
 }
 """The model that writes the summary when a builder's context is compacted. The first builder's own name is an alias
@@ -114,6 +116,7 @@ CONTEXT_WINDOWS = {
     's256/sushi/deepseek-v4.1-flash-loop': 1_000_000,  # as the proxy lists it (18 December 2026)
     's256/sushi/nemochonk-flash-422b-a24b': 1_048_576,  # as the proxy lists it (18 December 2026)
     's256/omlx/nemochonk-flash': 262_144,  # as the proxy lists it (18 December 2026)
+    's256/sushi/nemochonk-flash': 1_048_576,  # as the proxy lists it (20 December 2026)
     's256/omlx/muse-glimmer-1.5-30b': 1_048_576,  # as the proxy lists it (19 December 2026)
 }
 """Each model's context window in tokens, read off its server (`--ctx-size`, and `/v1/models`). The framework assumes
@@ -199,6 +202,9 @@ PROFILES = {
                                                                   {'context_window': context_window('s256/sushi/nemochonk-flash-422b-a24b')}),
     's256/omlx/nemochonk-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'),
                                                        {'context_window': context_window('s256/omlx/nemochonk-flash')}),
+    # The same model at 2.4 bits a weight on Sushi, under the proxy's name of 20 December 2026.
+    's256/sushi/nemochonk-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'),
+                                                        {'context_window': context_window('s256/sushi/nemochonk-flash')}),
     # A worker in Qwen 4's place: its template takes two leading system messages, it calls tools, and its thinking
     # comes in `reasoning_content` (probed 19 December 2026).
     's256/omlx/muse-glimmer-1.5-30b': lambda: OpenAIModelProfile(context_window=context_window('s256/omlx/muse-glimmer-1.5-30b')),
@@ -282,7 +288,7 @@ stops a reply that never ends. The author's choice, 25 November 2026."""
 LOCAL_XHIGH_SETTINGS = OpenAIChatModelSettings(max_tokens=LOCAL_XHIGH_OUTPUT_LIMIT, openai_reasoning_effort='xhigh')
 
 LOCAL_64K = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash', 's256/sushi/hy4-flash', 's256/sushi/nemochonk-flash-422b-a24b',
-             's256/omlx/nemochonk-flash')
+             's256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash')
 """Local models asked for high effort with the xhigh models' output limit. Hunyuan 4 Flash knows `high`, its default, and
 `no_think`. Until 2 December 2026 `medium` was asked, which it does not have: on Strata it rendered the same prompt and
 thought about as long on a small question (25 November 2026), so the default was what it got."""

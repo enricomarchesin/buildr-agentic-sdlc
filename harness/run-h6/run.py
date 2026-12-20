@@ -91,8 +91,8 @@ def without_thinking_back(build_model, lead: str):
     return build
 
 
-NO_THINKING_BACK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash')
-"""Mistral 5 Nemochonk Flash, as served two ways: the leads that are not sent their own earlier thinking unless asked."""
+NO_THINKING_BACK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash')
+"""Mistral 5 Nemochonk Flash, as served three ways: the leads that are not sent their own earlier thinking unless asked."""
 
 
 def thinking_back(lead: str) -> bool:

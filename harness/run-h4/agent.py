@@ -78,7 +78,16 @@ NO_THINK_SUMMARIES = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash')
 `no_think`, which Strata honours (27 November 2026, the author's choice for its summaries)."""
 
 
+LOW_EFFORT_SUMMARIES = ('s256/sushi/nemochonk-flash',)
+"""Models whose summaries think at `reasoning_effort: low` instead of not at all, with room for the thinking: Nemochonk on
+Sushi (the author's choice, 20 December 2026). On oMLX the same model thought through the whole 2,000 tokens of a summary
+asked without thinking (e039); Sushi acts on the effort (134 thinking tokens at low against 213 at high on one question)."""
+LOW_EFFORT_SUMMARY_SETTINGS = {'max_tokens': 16_384, 'openai_reasoning_effort': 'low'}
+
+
 def summary_settings(model: str) -> dict[str, object]:
+    if model in LOW_EFFORT_SUMMARIES:
+        return LOW_EFFORT_SUMMARY_SETTINGS
     if model in NO_THINK_SUMMARIES:
         return {**SUMMARY_SETTINGS, 'extra_body': {**SUMMARY_SETTINGS['extra_body'], 'reasoning_effort': 'no_think'}}
     return SUMMARY_SETTINGS

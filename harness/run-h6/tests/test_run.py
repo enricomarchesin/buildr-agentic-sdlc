@@ -99,6 +99,7 @@ def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
     monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
     assert run.thinking_back('claude-opus-5-5') and run.thinking_back('s256/sushi/hy4-flash'), 'as H4 sends it, by default'
     assert not run.thinking_back('s256/omlx/nemochonk-flash') and not run.thinking_back('s256/sushi/nemochonk-flash-422b-a24b')
+    assert not run.thinking_back('s256/sushi/nemochonk-flash')
     monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '1')
     assert run.thinking_back('s256/omlx/nemochonk-flash'), 'the setting, when given, decides'
     monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '0')

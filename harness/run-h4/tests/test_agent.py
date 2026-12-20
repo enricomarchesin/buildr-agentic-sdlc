@@ -159,3 +159,11 @@ def test_hy4_summaries_ask_no_think():
     assert agent.summary_settings('s256/strata/hy4-flash-sq-128')['extra_body'] == {
         'chat_template_kwargs': {'enable_thinking': False}, 'reasoning_effort': 'no_think'}
     assert agent.summary_settings('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M') == agent.SUMMARY_SETTINGS
+
+
+def test_nemochonk_on_sushi_summarises_thinking_at_low_effort():
+    import agent
+    settings = agent.summary_settings('s256/sushi/nemochonk-flash')
+    assert settings['openai_reasoning_effort'] == 'low' and 'extra_body' not in settings
+    assert settings['max_tokens'] > agent.SUMMARY_SETTINGS['max_tokens'], 'room for the thinking and the summary'
+    assert agent.summary_settings('s256/omlx/nemochonk-flash') == agent.SUMMARY_SETTINGS
