@@ -161,6 +161,28 @@ def test_the_last_part_again_from_a_fresh_start_then_a_second_pass_on_it(tmp_pat
     assert (two.repo / 'first.txt').exists() and (two.repo / 'second.txt').exists()
 
 
+def test_the_lead_may_be_sent_the_thinking_of_its_latest_replies_alone():
+    from pydantic_ai.messages import ModelRequest, TextPart
+    from pydantic_ai.models import ModelRequestParameters
+
+    seen = []
+
+    def answer(messages, info):
+        seen.append([part.content for message in messages if isinstance(message, ModelResponse) for part in message.parts
+                     if isinstance(part, ThinkingPart)])
+        return ModelResponse(parts=[TextPart(content='ok')])
+
+    said = [ModelRequest(parts=[UserPromptPart(content='go')])]
+    for thought in ('first', 'second', 'third'):
+        said += [ModelResponse(parts=[ThinkingPart(content=thought), TextPart(content='said')]), ModelRequest(parts=[UserPromptPart(content='on')])]
+    for count in (1, 2):
+        build = run.latest_thinking(lambda *, run, session, model: FunctionModel(answer), 'the lead', count)
+        asyncio.run(build(run='r', session='s', model='the lead').request(said, None, ModelRequestParameters()))
+    asyncio.run(build(run='r', session='s', model='a builder').request(said, None, ModelRequestParameters()))
+    assert seen == [['third'], ['second', 'third'], ['first', 'second', 'third']], 'the lead its latest thinking alone, the others all of it'
+    assert [part.content for part in said[1].parts] == ['first', 'said'], 'the conversation keeps it all'
+
+
 def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
     monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
     assert run.thinking_back('claude-opus-5-5') and run.thinking_back('s256/sushi/hy4-flash'), 'as H4 sends it, by default'

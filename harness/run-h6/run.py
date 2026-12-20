@@ -14,6 +14,7 @@ thinks for longer than that hands in nothing.
 `HEATCTL_LEAD_THINKING_BACK`: with 0, within a conversation the lead is not sent its own earlier thinking, only what it
 said and did; with 1 it is, as H4 sends it for the model. By default it is sent, except to the models of
 `NO_THINKING_BACK`, which copy it out again step after step until their time is gone (ADR 008).
+`HEATCTL_LEAD_THINKING_LAST=N` in its place: the lead is sent the thinking of its N latest replies alone.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import json
 import os
 import shutil
 import sys
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,6 +35,7 @@ import team  # noqa: E402 - H5's, and it puts H4 on the path
 import turn  # noqa: E402
 
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse, ThinkingPart  # noqa: E402
+from pydantic_ai.models.wrapper import WrapperModel  # noqa: E402
 
 TURN = (HERE / 'turn-prompt.txt').read_text()
 TOPICS = {path.stem: path.read_text().strip() for path in sorted((HERE / 'topics').glob('*.txt'))}
@@ -101,7 +104,43 @@ def thinking_back(lead: str) -> bool:
     return bool(team.setting('LEAD_THINKING_BACK', 0 if lead in NO_THINKING_BACK else 1))
 
 
-if not thinking_back(team.setting('PLANNER', 'claude-opus-5-5')):
+class LatestThinking(WrapperModel):
+    """A model sent the thinking of its `count` latest replies alone: each request leaves out that of every earlier
+    reply. The conversation itself keeps all of it."""
+
+    def __init__(self, wrapped, count: int):
+        super().__init__(wrapped)
+        self.count = count
+
+    def latest_only(self, messages: list) -> list:
+        replies = [i for i, message in enumerate(messages) if isinstance(message, ModelResponse)]
+        kept = set(replies[-self.count:]) if self.count > 0 else set()
+        return [replace(message, parts=[part for part in message.parts if not isinstance(part, ThinkingPart)])
+                if isinstance(message, ModelResponse) and i not in kept else message for i, message in enumerate(messages)]
+
+    async def request(self, messages, model_settings, model_request_parameters):
+        return await super().request(self.latest_only(messages), model_settings, model_request_parameters)
+
+    @asynccontextmanager
+    async def request_stream(self, messages, model_settings, model_request_parameters, run_context=None):
+        async with super().request_stream(self.latest_only(messages), model_settings, model_request_parameters, run_context) as streamed:
+            yield streamed
+
+
+def latest_thinking(build_model, lead: str, count: int):
+    """H4's models, the lead's sent the thinking of its `count` latest replies alone within a conversation."""
+    def build(*, run: str, session: str, model: str):
+        built = build_model(run=run, session=session, model=model)
+        if model != lead:
+            return built
+        built.profile = {**built.profile, 'openai_chat_send_back_thinking_parts': True}
+        return LatestThinking(built, count)
+    return build
+
+
+if count := team.setting('LEAD_THINKING_LAST', 0):
+    turn.build_model = latest_thinking(turn.build_model, team.setting('PLANNER', 'claude-opus-5-5'), count)
+elif not thinking_back(team.setting('PLANNER', 'claude-opus-5-5')):
     turn.build_model = without_thinking_back(turn.build_model, team.setting('PLANNER', 'claude-opus-5-5'))
 
 

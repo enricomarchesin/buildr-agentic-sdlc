@@ -48,3 +48,6 @@ A trial, not a version. With `HEATCTL_STITCH_FROM=<run>`, two settings change ho
 - `HEATCTL_STITCH_KEEP=1` as well, with `HEATCTL_STITCH_FROM` naming such a pass: what that pass left is kept, and a second pass goes on
   from it, told what the first said when it handed in, or that it ran out of time. The plan and the areas are still the first run's
   (`stitching_again_for` in `team.json`; the pass it went on from is `stitching_after`).
+
+`HEATCTL_LEAD_THINKING_LAST=N`, for any lead: it is sent the thinking of its N latest replies alone, in place of all of it or none
+(`HEATCTL_LEAD_THINKING_BACK`). The conversation as saved keeps all of it.
