@@ -218,6 +218,10 @@ PROFILES = {
     's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL': lambda: local_profile('ornith-1.5-122b', 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL'),
     # Qwen 4 35B-A3B, served by Splash, with the framework's profile for the family.
     's256/splash/qwen4-35b-a3b': lambda: local_profile('qwen4-35b-a3b', 's256/splash/qwen4-35b-a3b'),
+    # Mistral 5 Nemochonk Flash and Mistral 5 Nano from the cloud, on the proxy since 20 December 2026: the Sushi model's profile,
+    # with the 1,048,576-token window the proxy lists for both (the author: "1M ctx both").
+    'mistral-5-flash': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), {'context_window': 1_048_576}),
+    'mistral-5-nano': lambda: merge_profile(LiteLLMProvider.model_profile('nemochonk-flash'), {'context_window': 1_048_576}),
     # Tencent's two, added to H2 later. Both answer a tool turn whether their reasoning goes back or not.
     'hy4': lambda: LiteLLMProvider.model_profile('hy4'),
     'hy4-flash': lambda: LiteLLMProvider.model_profile('hy4-flash'),
@@ -254,11 +258,12 @@ ONE_CALL_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reas
 model's service makes of it is read off its logged requests, not assumed."""
 
 
-HIGH_EFFORT = ('subq-savant-1.4',)
+HIGH_EFFORT = ('subq-savant-1.4', 'mistral-5-flash', 'mistral-5-nano')
 """Cloud models asked for high effort where the others get medium. Savant always reasons and its maker's page lists
 `low`, `high` (its default) and `max`: no `medium`. Through the proxy `medium` is answered all the same (2 December
 2026), but what it is taken as is not known, so the default is asked by name. No temperature is sent, as for every
-builder: Savant samples at 1 and refuses another value."""
+builder: Savant samples at 1 and refuses another value. The two Mistral 5 models from the cloud refuse `medium` through the proxy ("invalid mistral provider options",
+400) and take `low`, `high` and `max` (20 December 2026)."""
 HIGH_EFFORT_SETTINGS = OpenAIChatModelSettings(max_tokens=OUTPUT_LIMIT, openai_reasoning_effort='high')
 
 LOCAL_OUTPUT_LIMIT = 32_768

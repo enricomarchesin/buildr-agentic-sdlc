@@ -39,9 +39,18 @@ def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
     assert settings_for('claude-sonnet-5-5') is SETTINGS
     for model in FAMILIES:
         local = model in LOCAL_MODELS or model in SUMMARY_MODELS.values()
-        expected = models.LOCAL_XHIGH_SETTINGS if model in models.LOCAL_XHIGH else models.LOCAL_64K_SETTINGS if model in models.LOCAL_64K else models.LOCAL_64K_SERVER_EFFORT_SETTINGS if model in models.LOCAL_64K_SERVER_EFFORT else models.LOCAL_EFFORT_SETTINGS if model in models.LOCAL_EFFORT else LOCAL_SETTINGS if local else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS
+        expected = (models.LOCAL_XHIGH_SETTINGS if model in models.LOCAL_XHIGH else models.LOCAL_64K_SETTINGS if model in models.LOCAL_64K
+                    else models.LOCAL_64K_SERVER_EFFORT_SETTINGS if model in models.LOCAL_64K_SERVER_EFFORT
+                    else models.LOCAL_64K_MEDIUM_SETTINGS if model in models.LOCAL_64K_MEDIUM
+                    else models.LOCAL_EFFORT_SETTINGS if model in models.LOCAL_EFFORT else LOCAL_SETTINGS if local
+                    else models.HIGH_EFFORT_SETTINGS if model in models.HIGH_EFFORT
+                    else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS)
         assert settings_for(model) is expected
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
+    # the cloud models that refuse or lack `medium` are asked for `high`, their default, within the same limit
+    assert models.HIGH_EFFORT_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'high'}
+    assert set(models.HIGH_EFFORT) == {'subq-savant-1.4', 'mistral-5-flash', 'mistral-5-nano'}
+    assert not set(models.HIGH_EFFORT) & set(LOCAL_MODELS)
 
 
 def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
@@ -51,7 +60,16 @@ def test_the_local_models_get_an_output_limit_and_no_reasoning_effort():
                                  'Qwen3.6-35B-A3B:coding', 'unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M',
                                  's256/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S', 's256/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M', 's256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M', 's256/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S', 's256/strata/hy4-flash-sq-128', 's256/strata/unsloth-ud-q6_k_xl',
                                  's256/strata/Qwen3.8-Flash-Next IQ3_S',
-                                 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'}
+                                 's256/splash/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S',
+                                 's256/splash/unsloth/Ornith-1.5-122B-GGUF:UD-Q4_K_XL', 's256/splash/qwen4-35b-a3b',
+                                 's256/strata/hy4-flash', 's256/strata/qwen3.8-flash-next-q6', 's256/splash/qwen3.8-27b',
+                                 's256/sushi/deepseek-v4.1-flash', 's256/sushi/hy4-flash', 's256/sushi/deepseek-v4.1-flash-loop',
+                                 's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/omlx/muse-glimmer-1.5-30b',
+                                 's256/sushi/nemochonk-flash'}
+    # only the local models without an alias or a list of their own get no effort at all
+    for model in LOCAL_MODELS:
+        if settings_for(model) is LOCAL_SETTINGS:
+            assert 'openai_reasoning_effort' not in settings_for(model)
 
 
 def test_a_local_model_with_no_effort_alias_asks_for_medium_within_the_local_limit():
@@ -68,6 +86,12 @@ def test_a_local_model_with_no_effort_alias_asks_for_medium_within_the_local_lim
 def test_a_model_h3_does_not_know_is_refused():
     with pytest.raises(ValueError, match='not one of the builders'):
         settings_for('gpt-6.1-sol')
+
+
+DEEPSEEK_PROFILE = ('ds4-deepseek-v4-flash', 's256/sushi/deepseek-v4.1-flash', 's256/sushi/deepseek-v4.1-flash-loop')
+TWO_SYSTEM_MESSAGES = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash', 's256/sushi/hy4-flash',
+                       's256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash',
+                       's256/omlx/muse-glimmer-1.5-30b')
 
 
 def test_each_builder_is_reached_in_its_own_format(monkeypatch):
@@ -88,6 +112,9 @@ def test_each_builder_is_reached_in_its_own_format(monkeypatch):
     assert deepseek.profile.get('openai_chat_thinking_field') == 'reasoning_content'
     assert deepseek.profile.get('openai_chat_send_back_thinking_parts') == 'field'
     assert deepseek.profile.get('supports_thinking') is True
+    # the two Mistral 5 models from the cloud, with the window the proxy lists for both
+    for model in ('mistral-5-flash', 'mistral-5-nano'):
+        assert models.build_model(run='r', session='s', model=model).profile.get('context_window') == 1_048_576
     glm = models.build_model(run='r', session='s', model='glm-5.3')
     assert glm.profile.get('openai_chat_thinking_field') == 'reasoning_content'
     for model in FAMILIES:
@@ -97,13 +124,13 @@ def test_each_builder_is_reached_in_its_own_format(monkeypatch):
         local = models.build_model(run='r', session='s', model=model)
         assert str(local.client.base_url) == 'http://proxy.invalid:4000/v1/'
         assert local.profile.get('context_window') == CONTEXT_WINDOWS[model]
-        if model == 'ds4-deepseek-v4-flash':
-            # the local DeepSeek: the cloud DeepSeek's profile, its reasoning sent back in the field DeepSeek asks for
+        if model in DEEPSEEK_PROFILE:
+            # the local DeepSeeks: the cloud DeepSeek's profile, their reasoning sent back in the field DeepSeek asks for
             assert local.profile.get('openai_chat_send_back_thinking_parts') == 'field'
             assert local.profile.get('openai_chat_thinking_field') == 'reasoning_content'
             continue
-        if model == 's256/strata/hy4-flash-sq-128':
-            # Hunyuan on Strata: the cloud model's profile; its server takes two leading system messages
+        if model in TWO_SYSTEM_MESSAGES:
+            # Hunyuan, Nemochonk and Muse Glimmer: not the Qwen profile; their servers take two leading system messages
             assert local.profile.get('openai_chat_supports_multiple_system_messages', True) is True
             continue
         assert local.profile.get('openai_chat_send_back_thinking_parts', 'auto') == 'auto'
