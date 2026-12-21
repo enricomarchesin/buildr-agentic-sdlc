@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 
 from anthropic import AsyncAnthropic
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, Timeout
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
@@ -355,6 +355,13 @@ def with_body(settings: OpenAIChatModelSettings, **fields: object) -> OpenAIChat
     return OpenAIChatModelSettings(**{**settings, 'extra_body': {**(settings.get('extra_body') or {}), **fields}})
 
 
+LOCAL_TIMEOUT = Timeout(900, connect=5.0)
+"""How long a request to a local model may go with nothing received: 15 minutes, where the client's own default is 10; connecting still gives
+up after 5 seconds. A reply that streams never meets it; one the server holds back does: oMLX sent nothing for ten minutes while
+the Mac drew a steady 190 W, and the retry threw the reply away (27b0, 21 December 2026; bfc2 had the same). The proxy allows 15 minutes too
+(the author). A stall that is not a slow reply now costs 15 minutes of a part's 90 rather than 10. The cloud models keep the default."""
+
+
 THINKING_BUDGET_SETTING = 'HEATCTL_THINKING_BUDGET'
 """Set to a number of tokens, every request of a model other than Claude asks the server to end its thinking there
 (`thinking_token_budget`). Strata honours it per request: Hunyuan 4 Flash thought 318 tokens with a budget of 300
@@ -424,7 +431,9 @@ def build_model(*, run: str, session: str, model: str | None = None) -> Model:
             api_key=read_key(), base_url=url, default_headers={**tags, 'anthropic-beta': BETAS}, max_retries=2
         )
         return AnthropicModel(name, provider=AnthropicProvider(anthropic_client=client))
-    client = AsyncOpenAI(api_key=read_key(), base_url=url.rstrip('/') + '/v1', default_headers=tags, max_retries=2)
+    local = name in LOCAL_MODELS or name in SUMMARY_MODELS.values()
+    client = AsyncOpenAI(api_key=read_key(), base_url=url.rstrip('/') + '/v1', default_headers=tags, max_retries=2,
+                         **({'timeout': LOCAL_TIMEOUT} if local else {}))
     return OpenAIChatModel(
         name,
         provider=LiteLLMProvider(openai_client=client),

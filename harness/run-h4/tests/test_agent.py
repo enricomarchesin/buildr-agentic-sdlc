@@ -236,3 +236,15 @@ def test_nemochonk_summarises_thinking_at_low_effort():
         settings = agent.summary_settings(model)
         assert settings['openai_reasoning_effort'] == 'low'
         assert settings['max_tokens'] > agent.SUMMARY_SETTINGS['max_tokens'], 'room for the thinking and the summary'
+
+
+def test_a_local_model_is_waited_for_fifteen_minutes_and_a_cloud_model_for_the_clients_ten(monkeypatch):
+    """The silence a request may have before it is retried, as the built client holds it."""
+    monkeypatch.setenv('HEATCTL_MODEL_URL', 'http://proxy.invalid:4000')
+    monkeypatch.setattr(models, 'read_key', lambda: 'test-key')
+    for model in ('s256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash', 's256/splash/qwen4-35b-a3b', 'Qwen3.6-35B-A3B:nothink'):
+        timeout = models.build_model(run='r', session='s', model=model).client.timeout
+        assert (timeout.read, timeout.connect) == (900, 5.0), model
+    for model in ('mistral-5-flash', 'deepseek-v4.1-flash-1017'):
+        timeout = models.build_model(run='r', session='s', model=model).client.timeout
+        assert (timeout.read, timeout.connect) == (600, 5.0), model
