@@ -205,9 +205,9 @@ def test_the_latest_thinking_reaches_the_server(monkeypatch):
 def test_which_leads_are_sent_their_own_earlier_thinking(monkeypatch):
     monkeypatch.delenv('HEATCTL_LEAD_THINKING_BACK', raising=False)
     assert run.thinking_back('claude-opus-5-5') is None and run.thinking_back('s256/sushi/hy4-flash') is None, 'all of it, as H4 sends it, by default'
-    assert run.thinking_back('s256/omlx/nemochonk-flash') == 0 and run.thinking_back('s256/sushi/nemochonk-flash-422b-a24b') == 0
-    assert run.thinking_back('s256/sushi/nemochonk-flash') == 0
+    assert run.thinking_back('s256/omlx/nemochonk-flash') is None, 'the same model as below, on a server where it seldom copies it'
+    assert run.thinking_back('s256/sushi/nemochonk-flash') == 0 and run.thinking_back('s256/sushi/nemochonk-flash-422b-a24b') == 0
     monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '1')
-    assert run.thinking_back('s256/omlx/nemochonk-flash') == 1, 'the setting, when given, decides: its latest reply'
+    assert run.thinking_back('s256/sushi/nemochonk-flash') == 1, 'the setting, when given, decides: its latest reply'
     monkeypatch.setenv('HEATCTL_LEAD_THINKING_BACK', '0')
     assert run.thinking_back('claude-opus-5-5') == 0

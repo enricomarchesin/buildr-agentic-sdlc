@@ -40,7 +40,7 @@ and to hand in the whole of it again. The three are, in this order:
 The last plan is built. Earlier thinking is not sent back, so each turn thinks afresh. Nothing is run and nobody else reads the plan. All the rest is H5's.
 
 One lead is treated differently after the plan too. Mistral 5 Nemochonk Flash, in the lead's last part, is not sent its own earlier thinking, only what it said and did
-(`HEATCTL_LEAD_THINKING_BACK`, by the model unless set). Every other lead is sent it, as before.
+(`HEATCTL_LEAD_THINKING_BACK`, by the model unless set). Every other lead is sent it, as before. Since 21 December 2026 this holds for that model on Sushi alone (below).
 
 Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its plan.
 
@@ -89,6 +89,8 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
   done again without its earlier thinking in the conversation (`154e`) thought in short steps, handed in after 41 minutes and failed no check; its code was preferred to `06a2`'s, six verdicts to none. Over seven runs,
   29 copied replies, all where the thinking was sent back, and none in the four where it was not. On two servers and in two quantizations, so it is the model's, or its quantizations'. Two runs that sent it back never copied:
   their history was being cut short by H4's compaction. So this lead is not sent its earlier thinking, and the others are.
+  **Changed on 21 December 2026, after more last parts:** sent all its thinking, it copied it in four of six on Sushi and in one of seven on oMLX, and a history cut short does not keep the copying away: the one on
+  oMLX began minutes after a summary. On oMLX it handed in six times of eight sent its thinking and two of six not, over different plans and builders. So on oMLX it is sent its thinking, and on Sushi still not.
 - **`301c` is in the house** since 19 December 2026, the first build there with no cloud model in it (`fixture/DEPLOYED.md`, `builds/`). Of the five builds compared on code it won its four pairs. Against the builds that
   have run the house: preferred to `2f39`, four verdicts to two and six to none in a round of three; level with `7d99`, three to three twice. In that round `2f39` and `7d99` were level too, where H5's ADR has six to none:
   six verdicts are a noisy measure.

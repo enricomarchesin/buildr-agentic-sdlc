@@ -10,9 +10,10 @@ With a local lead on the cluster's Raspberry Pis, as its builds were made:
     HEATCTL_CAGE=kube HEATCTL_POD_ARCH=arm64 HEATCTL_PLANNER=s256/sushi/hy4-flash HEATCTL_LEAD_EFFORT=high \
     HEATCTL_BUILD_TIMEOUT=5400 HEATCTL_STITCH_TIMEOUT=3600 sh harness/run-h6/build.sh
 
-With Mistral 5 Nemochonk Flash in its place (`s256/omlx/nemochonk-flash`), the lead is not sent its own earlier thinking, which it copies out again step after
-step: `HEATCTL_LEAD_THINKING_BACK` is 0 for that model unless set, and unset (all of it) for every other. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200` and
-`HEATCTL_LEAD_REQUESTS=300`.
+With Mistral 5 Nemochonk Flash in its place, it depends on the server. On Sushi (`s256/sushi/nemochonk-flash`) the lead is not sent its own earlier thinking,
+which it copies out again step after step there: `HEATCTL_LEAD_THINKING_BACK` is 0 for it unless set. On oMLX (`s256/omlx/nemochonk-flash`) it is sent all of
+it, as every other lead is, since 21 December 2026; its builds before that date had none unless they say so. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200`
+and `HEATCTL_LEAD_REQUESTS=300`.
 
 Every request to a local Nemochonk, its summaries too, carries `min_p` 0.005 and a `reasoning_effort`, as its model card asks (`NEMOCHONK_BODY` in
 H4's `models.py`). Its builds before 21 December 2026 were sent no `min_p`.

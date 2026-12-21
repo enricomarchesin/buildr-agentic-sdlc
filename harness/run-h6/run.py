@@ -95,8 +95,10 @@ def without_thinking_back(build_model, lead: str):
     return build
 
 
-NO_THINKING_BACK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash')
-"""Mistral 5 Nemochonk Flash, as served three ways: the leads that are not sent their own earlier thinking unless asked."""
+NO_THINKING_BACK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/sushi/nemochonk-flash')
+"""Mistral 5 Nemochonk Flash as Sushi serves it, under its two names: the leads that are not sent their own earlier thinking unless
+asked. On Sushi it copied that thinking out again in four last parts of six. The same model on oMLX was one of these until 21 December
+2026: there it did so in one of seven, and handed in more often sent its thinking than not, six of eight against two of six."""
 
 
 def thinking_back(lead: str) -> int | None:
