@@ -54,7 +54,7 @@ def test_a_local_model_summarises_its_history_and_its_coder_does_not_clear_tool_
         no_think = {'reasoning_effort': 'no_think'} if SUMMARY_MODELS[model] in NO_THINK_SUMMARIES else {}
         assert summary.model_settings == (
             # Nemochonk on Sushi: its summaries think at low effort, with room for the thinking
-            {'max_tokens': 16_384, 'openai_reasoning_effort': 'low'} if SUMMARY_MODELS[model] in LOW_EFFORT_SUMMARIES
+            {'max_tokens': 16_384, 'openai_reasoning_effort': 'low', 'extra_body': {'min_p': 0.005}} if SUMMARY_MODELS[model] in LOW_EFFORT_SUMMARIES
             else {'max_tokens': 2000, 'extra_body': {'chat_template_kwargs': {'enable_thinking': False}, **no_think}})
         assert '{messages}' in summary.summary_prompt and 'Ruled out' in summary.summary_prompt
 

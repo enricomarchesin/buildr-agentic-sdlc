@@ -341,6 +341,20 @@ def model_name(model: str | None = None) -> str:
     return model or os.environ.get('HEATCTL_MODEL', DEFAULT_MODEL)
 
 
+NEMOCHONK = ('s256/sushi/nemochonk-flash-422b-a24b', 's256/omlx/nemochonk-flash', 's256/sushi/nemochonk-flash')
+"""Mistral 5 Nemochonk Flash, as the local servers serve it."""
+NEMOCHONK_BODY = {'min_p': 0.005}
+"""Sent with every request to them. The model card asks for temperature 1, top-p 1, `min_p` 0.005 and an explicit
+`reasoning_effort`; the servers' defaults are the first two, and `min_p` cannot be set on the server (the author, 21 December
+2026). Through the proxy Sushi acts on it: with 1.0, which leaves the likeliest token alone, three answers were the same, and
+three differed without. The same model from the cloud takes the field and does nothing with it, so it is not sent there."""
+
+
+def with_body(settings: OpenAIChatModelSettings, **fields: object) -> OpenAIChatModelSettings:
+    """The same settings with more fields in the request's body, beside those already there."""
+    return OpenAIChatModelSettings(**{**settings, 'extra_body': {**(settings.get('extra_body') or {}), **fields}})
+
+
 THINKING_BUDGET_SETTING = 'HEATCTL_THINKING_BUDGET'
 """Set to a number of tokens, every request of a model other than Claude asks the server to end its thinking there
 (`thinking_token_budget`). Strata honours it per request: Hunyuan 4 Flash thought 318 tokens with a budget of 300
@@ -350,9 +364,11 @@ run asks for less thinking than the server's own cap. Unset, the server's cap al
 
 def settings_for(model: str) -> AnthropicModelSettings | OpenAIChatModelSettings:
     settings = base_settings_for(model)
+    if model in NEMOCHONK:
+        settings = with_body(settings, **NEMOCHONK_BODY)
     budget = os.environ.get(THINKING_BUDGET_SETTING)
     if budget and not is_claude(model):
-        settings = OpenAIChatModelSettings(**settings, extra_body={**(settings.get('extra_body') or {}), 'thinking_token_budget': int(budget)})
+        settings = with_body(settings, thinking_token_budget=int(budget))
     return settings
 
 

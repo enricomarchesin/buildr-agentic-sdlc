@@ -36,7 +36,7 @@ from pydantic_ai_harness.compaction import ReportContextUsage  # noqa: E402
 from pydantic_ai_harness.step_persistence import StepPersistence  # noqa: E402
 
 from agent import compaction, make_coder, without_clearing  # noqa: E402
-from models import LOCAL_MODELS, build_model, context_window, settings_for  # noqa: E402
+from models import LOCAL_MODELS, build_model, context_window, settings_for, with_body  # noqa: E402
 from session import RETRY_AFTER, TRANSIENT, drain, resumable, step_store, usage_of  # noqa: E402
 
 RESULT_RETRIES = 50
@@ -67,7 +67,7 @@ def make_agent(*, run: str, name: str, step_id: str, store: Any, model: str, res
         capabilities += [compaction(run=run, name=name, model=model), ReportContextUsage(context_window=context_window(model))]
     asked, settings = build_model(run=run, session=name, model=model), settings_for(model)
     if thinking:
-        settings = OpenAIChatModelSettings(**settings, extra_body={**(settings.get('extra_body') or {}), 'thinking_token_budget': thinking})
+        settings = with_body(settings, thinking_token_budget=thinking)
     if effort:
         settings = OpenAIChatModelSettings(**{**settings, 'openai_reasoning_effort': effort})
     agent = Agent(ConcurrencyLimitedModel(asked, limiter) if limiter else asked, output_type=results, capabilities=capabilities,

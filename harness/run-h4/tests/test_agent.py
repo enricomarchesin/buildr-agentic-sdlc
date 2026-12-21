@@ -45,6 +45,9 @@ def test_claude_gets_claude_codes_settings_and_the_others_reasoning_at_medium():
                     else models.LOCAL_EFFORT_SETTINGS if model in models.LOCAL_EFFORT else LOCAL_SETTINGS if local
                     else models.HIGH_EFFORT_SETTINGS if model in models.HIGH_EFFORT
                     else models.ONE_CALL_SETTINGS if model == 'gpt-6-luna' else OTHER_SETTINGS)
+        if model in models.NEMOCHONK:
+            assert settings_for(model) == {**expected, 'extra_body': {'min_p': 0.005}}
+            continue
         assert settings_for(model) is expected
     assert OTHER_SETTINGS == {'max_tokens': 128_000, 'openai_reasoning_effort': 'medium'}
     # the cloud models that refuse or lack `medium` are asked for `high`, their default, within the same limit
@@ -208,6 +211,18 @@ def test_a_thinking_budget_is_asked_on_every_request_when_set(monkeypatch):
     assert 'thinking_token_budget' not in settings_for('claude-sonnet-5-5')['extra_body']
 
 
+def test_nemochonk_is_sent_its_cards_min_p_and_an_effort_on_every_request(monkeypatch):
+    import agent
+    monkeypatch.delenv(models.THINKING_BUDGET_SETTING, raising=False)
+    for model in models.NEMOCHONK:
+        for settings in (settings_for(model), agent.summary_settings(models.SUMMARY_MODELS[model])):
+            assert settings['extra_body'] == {'min_p': 0.005} and settings['openai_reasoning_effort'] in ('low', 'high', 'max')
+    assert 'extra_body' not in settings_for('mistral-5-flash'), 'the cloud takes min_p and ignores it'
+    monkeypatch.setenv(models.THINKING_BUDGET_SETTING, '16384')
+    assert settings_for('s256/sushi/nemochonk-flash')['extra_body'] == {'min_p': 0.005, 'thinking_token_budget': 16384}
+    assert models.NEMOCHONK_BODY == {'min_p': 0.005}, 'the shared fields are not written to'
+
+
 def test_hy4_summaries_ask_no_think():
     import agent
     assert agent.summary_settings('s256/strata/hy4-flash-sq-128')['extra_body'] == {
@@ -215,9 +230,9 @@ def test_hy4_summaries_ask_no_think():
     assert agent.summary_settings('unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M') == agent.SUMMARY_SETTINGS
 
 
-def test_nemochonk_on_sushi_summarises_thinking_at_low_effort():
+def test_nemochonk_summarises_thinking_at_low_effort():
     import agent
-    settings = agent.summary_settings('s256/sushi/nemochonk-flash')
-    assert settings['openai_reasoning_effort'] == 'low' and 'extra_body' not in settings
-    assert settings['max_tokens'] > agent.SUMMARY_SETTINGS['max_tokens'], 'room for the thinking and the summary'
-    assert agent.summary_settings('s256/omlx/nemochonk-flash') == agent.SUMMARY_SETTINGS
+    for model in models.NEMOCHONK:
+        settings = agent.summary_settings(model)
+        assert settings['openai_reasoning_effort'] == 'low'
+        assert settings['max_tokens'] > agent.SUMMARY_SETTINGS['max_tokens'], 'room for the thinking and the summary'

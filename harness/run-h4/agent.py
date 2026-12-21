@@ -20,7 +20,7 @@ from pydantic_ai_harness.coder import _capability as coder_module
 from pydantic_ai_harness.compaction import ClearToolResults, ReportContextUsage, SummarizingCompaction
 from pydantic_ai_harness.step_persistence import StepPersistence, StepStore
 
-from models import COMPACT_AT_FOR, LOCAL_MODELS, SUMMARY_MODELS, build_model, context_window, model_name, settings_for
+from models import COMPACT_AT_FOR, LOCAL_MODELS, NEMOCHONK, NEMOCHONK_BODY, SUMMARY_MODELS, build_model, context_window, model_name, settings_for
 
 NO_LIMIT = UsageLimits(request_limit=None)
 """The framework stops a run at 50 model requests unless told otherwise. H0's only limit is the
@@ -78,11 +78,12 @@ NO_THINK_SUMMARIES = ('s256/strata/hy4-flash-sq-128', 's256/strata/hy4-flash')
 `no_think`, which Strata honours (27 November 2026, the author's choice for its summaries)."""
 
 
-LOW_EFFORT_SUMMARIES = ('s256/sushi/nemochonk-flash',)
+LOW_EFFORT_SUMMARIES = NEMOCHONK
 """Models whose summaries think at `reasoning_effort: low` instead of not at all, with room for the thinking: Nemochonk on
-Sushi (the author's choice, 20 December 2026). On oMLX the same model thought through the whole 2,000 tokens of a summary
+Sushi (the author's choice, 20 December 2026), and under its other two names since 21 December, so that every request to it names
+an effort, as its model card asks. On oMLX the same model thought through the whole 2,000 tokens of a summary
 asked without thinking (e039); Sushi acts on the effort (134 thinking tokens at low against 213 at high on one question)."""
-LOW_EFFORT_SUMMARY_SETTINGS = {'max_tokens': 16_384, 'openai_reasoning_effort': 'low'}
+LOW_EFFORT_SUMMARY_SETTINGS = {'max_tokens': 16_384, 'openai_reasoning_effort': 'low', 'extra_body': NEMOCHONK_BODY}
 
 
 def summary_settings(model: str) -> dict[str, object]:

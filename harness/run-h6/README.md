@@ -14,6 +14,9 @@ With Mistral 5 Nemochonk Flash in its place (`s256/omlx/nemochonk-flash`), the l
 step: `HEATCTL_LEAD_THINKING_BACK` is 0 for that model unless set, and unset (all of it) for every other. Its builds on oMLX had `HEATCTL_WORKER_REQUESTS=200` and
 `HEATCTL_LEAD_REQUESTS=300`.
 
+Every request to a local Nemochonk, its summaries too, carries `min_p` 0.005 and a `reasoning_effort`, as its model card asks (`NEMOCHONK_BODY` in
+H4's `models.py`). Its builds before 21 December 2026 were sent no `min_p`.
+
 With DeepSeek V4.1 Flash in its place, add `HEATCTL_LEAD_OUTPUT=131072`: one of its first three plans was thought about up to the 65,536 tokens
 of a reply and never written.
 

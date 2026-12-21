@@ -188,3 +188,42 @@ def test_a_run_whose_stitching_was_lost_is_taken_over_from_its_areas(tmp_path, m
     assert (second / 'repo' / 'whole.txt').read_text() == 'right\nright\none\n', 'the lead went on from its plan and its one decision'
     assert again.record['areas']['one']['state'] == 'merged' and again.record['stitching_again_for'] == str(first)
     assert (first / 'repo' / 'half.txt').exists(), 'the first run is as it was'
+
+
+def test_what_a_nemochonk_lead_is_sent_reaches_the_server(monkeypatch, tmp_path):
+    """The body of the request itself, read by a server of the test: min_p, the effort and the thinking budget together."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import models
+    import pytest
+    from pydantic_ai.exceptions import ModelHTTPError
+    from session import step_store
+
+    bodies = []
+
+    class Server(BaseHTTPRequestHandler):
+        def do_POST(self):
+            bodies.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+            self.send_response(400)
+            self.send_header('Content-Length', '2')
+            self.end_headers()
+            self.wfile.write(b'{}')
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv('HEATCTL_MODEL_URL', f'http://127.0.0.1:{server.server_port}')
+    monkeypatch.setattr(models, 'read_key', lambda: 'test-key')
+
+    async def accept(result):
+        return None
+
+    lead = turn.make_agent(run='r', name='lead', step_id='lead', store=step_store(tmp_path), model='s256/sushi/nemochonk-flash', results=[str],
+                           accept=accept, thinking=40960, tools=False, effort='low')
+    with pytest.raises(ModelHTTPError):
+        asyncio.run(lead.run('go'))
+    server.shutdown()
+    assert (bodies[0]['min_p'], bodies[0]['reasoning_effort'], bodies[0]['thinking_token_budget']) == (0.005, 'low', 40960)
