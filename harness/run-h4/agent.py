@@ -10,10 +10,13 @@ import hashlib
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ThinkingPart
 from pydantic_ai.usage import UsageLimits
 from pydantic_ai_harness.coder import Coder
 from pydantic_ai_harness.coder import _capability as coder_module
@@ -108,10 +111,37 @@ def without_clearing(coder: Coder) -> Coder:
     return cleared
 
 
+THINKING_IN_SUMMARY = 12_000
+"""The most characters of one reply's thinking the summary model is given, its start and its end. A lead's reasons are often in its
+thinking alone, and the framework leaves all thinking out of what it gives to be summarised: a lead undid a fix of its own for want
+of the reason (21 December 2026). The limit is for a model that thinks at length or writes the same thinking out again."""
+
+
+def with_thinking(messages: list[ModelMessage]) -> list[ModelMessage]:
+    """The messages with each reply's thinking as text, marked `[thinking]` and cut to `THINKING_IN_SUMMARY`: for the summary model's eyes."""
+
+    def as_text(part: ThinkingPart) -> TextPart:
+        thought, half = part.content.strip(), THINKING_IN_SUMMARY // 2
+        if len(thought) > THINKING_IN_SUMMARY:
+            thought = f'{thought[:half]}\n[... {len(thought) - 2 * half} characters of thinking left out ...]\n{thought[-half:]}'
+        return TextPart(f'[thinking]\n{thought}')
+
+    return [replace(message, parts=[as_text(part) if isinstance(part, ThinkingPart) else part for part in message.parts
+                                    if not isinstance(part, ThinkingPart) or part.content.strip()])
+            if isinstance(message, ModelResponse) else message for message in messages]
+
+
+class SummarizingWithThinking(SummarizingCompaction):
+    """The framework's summarising, whose summary model is given the thinking too. The conversation itself is not changed by it."""
+
+    async def _summarize(self, messages: list[ModelMessage], ctx: Any, *, previous_summary: str | None = None) -> Any:
+        return await super()._summarize(with_thinking(messages), ctx, previous_summary=previous_summary)
+
+
 def compaction(*, run: str, name: str, model: str) -> SummarizingCompaction:
     """Summarise the older history of a local model. The summary comes from the model's summary model (see
     `SUMMARY_MODELS`) and its requests carry their own session tag, `<session>-summary`."""
-    return SummarizingCompaction(
+    return SummarizingWithThinking(
         model=build_model(run=run, session=f'{name}-summary', model=SUMMARY_MODELS[model]),
         max_fraction=compact_at(model),
         keep_messages=KEEP_MESSAGES,
@@ -129,6 +159,7 @@ def compaction_record(model: str) -> dict[str, object]:
         'source': 'summarising',
         'at': compact_at(model),
         'keep_messages': KEEP_MESSAGES,
+        'thinking_in_summary': THINKING_IN_SUMMARY,
         'context_window': context_window(model),
         'summary_model': SUMMARY_MODELS[model],
         'summary_settings': summary_settings(SUMMARY_MODELS[model]),

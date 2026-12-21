@@ -39,7 +39,8 @@ sbx_backend.py  that, for Docker Sandboxes
 say_hi.py       what the loop carries before it does any work, in tokens
 prompt.txt, allowlist.txt, denylist.txt   H0's, byte for byte
 review-prompt.txt, review-again-prompt.txt, ledger-check-prompt.txt, fix-prompt.txt   H4's review and fix
-summary-prompt.txt   the summary a local model's history is compacted with, H3's
+summary-prompt.txt   the summary a local model's history is compacted with: H3's until 21 December 2026, since then with each decision's
+                reason, and the thinking given to the summary model too (`SummarizingWithThinking` in agent.py)
 tests/          the harness's own tests
 ```
 

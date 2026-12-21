@@ -1,6 +1,8 @@
 The conversation below will be replaced by your summary. The recent turns stay verbatim and are not in the transcript below, so describe only this older span.
 
-Write at most 2000 tokens. Drop narrative, transitions, pleasantries, and the assistant's reasoning. If you must cut, drop prose before you drop a fact.
+An assistant message that begins with `[thinking]` is what the assistant thought, not what it said or did, and a long one is cut in the middle. Take the reasons for its decisions from there. An idea it considered there and did not act on is not a decision.
+
+Write at most 2000 tokens. Drop narrative, transitions, pleasantries, and the steps of the assistant's reasoning, but never the reason for a decision. If you must cut, drop prose before you drop a fact.
 
 Use these headings, in this order. Omit a heading only when it has nothing to say. One fact per bullet. Quote verbatim, in backticks: paths, symbols, commands, error strings, JSON fields, versions, ports, line numbers, and thresholds. Never paraphrase an error or an identifier.
 
@@ -8,7 +10,7 @@ Use these headings, in this order. Omit a heading only when it has nothing to sa
 The task and any standing constraint or preference.
 
 ## Decisions
-Each choice already made, and the constraint that forced it. Do not record why the model argued for it.
+Each choice already made, and in one line the reason for it: the constraint that forced it, the test that showed it, or the clause of the specification it rests on, with its id or its words in quotes. Where the choice changed what was there before, say what was there and why it was wrong, so that it is not taken for a mistake later and undone. If no reason is given in the transcript, write `no reason given`; do not supply one.
 
 ## Constraints and limits
 Limits that were found: resource ceilings, rejected inputs, version or protocol requirements.
@@ -26,7 +28,7 @@ Where the work stood in the last summarized message. The messages kept after thi
 Actions not yet taken in this older span.
 
 ## Open questions
-Unresolved questions, blockers, and TODOs still open in this older span.
+Unresolved questions, blockers, and TODOs still open in this older span. A choice listed under Decisions with its reason is settled: do not list it here.
 
 Respond with the summary only. No preamble and no code fence.
 

@@ -102,3 +102,38 @@ def test_the_record_says_how_the_history_is_kept_in_the_window():
     assert agent.compaction_record('glm-5.3')['source'].startswith('coder default')
     # the xhigh model summarises early enough for a whole 65,536-token reply after the prompt
     assert agent.compaction_record('s256/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M')['at'] == 0.75
+
+
+def test_the_summary_model_is_given_the_thinking_and_the_conversation_is_left_as_it_was():
+    """Through the framework's own compaction: what the summary model reads, and what the agent goes on with."""
+    import asyncio
+
+    import agent
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ThinkingPart, UserPromptPart
+    from pydantic_ai.models.function import FunctionModel
+
+    read, went_on_with = [], []
+
+    def summarise(messages, info):
+        read.append(messages[-1].parts[-1].content)
+        return ModelResponse(parts=[TextPart(content='the summary')])
+
+    def answer(messages, info):
+        went_on_with.extend(part for message in messages for part in message.parts)
+        return ModelResponse(parts=[TextPart(content='ok')])
+
+    long = 'START' + 'x' * agent.THINKING_IN_SUMMARY + 'END'
+    said = [ModelRequest(parts=[UserPromptPart(content='go')])]
+    for thought in ('the clause says "may have neither", so it stays', long, '  ', 'the newest thought'):
+        said += [ModelResponse(parts=[ThinkingPart(content=thought), TextPart(content='said')]), ModelRequest(parts=[UserPromptPart(content='on')])]
+    capability = agent.SummarizingWithThinking(model=FunctionModel(summarise), max_messages=4, keep_messages=3, summary_prompt='{messages}')
+    asyncio.run(Agent(FunctionModel(answer), capabilities=[capability]).run('and on', message_history=said))
+    assert len(read) == 1 and '[thinking]\nthe clause says "may have neither", so it stays' in read[0]
+    assert 'START' in read[0] and 'END' in read[0] and '8 characters of thinking left out' in read[0] and long not in read[0]
+    assert read[0].count('[thinking]') == 2, 'an empty thought is left out, and the messages kept are not summarised'
+    thinking = [part.content for part in went_on_with if isinstance(part, ThinkingPart)]
+    assert thinking == ['the newest thought'], 'the messages kept have their thinking as it was'
+    assert not any('[thinking]' in str(getattr(part, 'content', '')) for part in went_on_with)
+    assert said[1].parts[0].content.startswith('the clause'), 'the history given is not written to'
+    assert '[thinking]' in agent.SUMMARY_PROMPT_FILE.read_text(), 'the prompt says what the mark means'
