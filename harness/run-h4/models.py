@@ -115,7 +115,7 @@ CONTEXT_WINDOWS = {
     's256/sushi/hy4-flash': 1_048_576,  # as the proxy lists it (11 December 2026)
     's256/sushi/deepseek-v4.1-flash-loop': 1_000_000,  # as the proxy lists it (18 December 2026)
     's256/sushi/nemochonk-flash-422b-a24b': 1_048_576,  # as the proxy lists it (18 December 2026)
-    's256/omlx/nemochonk-flash': 262_144,  # as the proxy lists it (18 December 2026)
+    's256/omlx/nemochonk-flash': 327_680,  # as the proxy lists it (21 December 2026); 262,144 until then, in the builds before
     's256/sushi/nemochonk-flash': 1_048_576,  # as the proxy lists it (20 December 2026)
     's256/omlx/muse-glimmer-1.5-30b': 1_048_576,  # as the proxy lists it (19 December 2026)
 }
