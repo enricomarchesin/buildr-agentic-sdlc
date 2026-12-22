@@ -2,7 +2,7 @@
 
 Version: H6
 Axis: control
-Date: 2026-12-17, with the builds of 18 and 19 December added
+Date: 2026-12-17, with the builds of 18 and 19 December added, and the last parts and builds of 20 to 22 December
 Status: accepted
 
 ## Context
@@ -91,6 +91,21 @@ Code: `harness/run-h6/`, which runs `harness/run-h5/` with the turns after its p
   their history was being cut short by H4's compaction. So this lead is not sent its earlier thinking, and the others are.
   **Changed on 21 December 2026, after more last parts:** sent all its thinking, it copied it in four of six on Sushi and in one of seven on oMLX, and a history cut short does not keep the copying away: the one on
   oMLX began minutes after a summary. On oMLX it handed in six times of eight sent its thinking and two of six not, over different plans and builders. So on oMLX it is sent its thinking, and on Sushi still not.
+  **To 22 December 2026:** since 21 December every request to this model on a local server carries `min_p` 0.005, as its model card asks (`harness/run-h4/models.py`). Sent all its thinking with it, the lead copied in
+  none of ten last parts on oMLX, where one of four had without it; on Sushi it copied with it as without. The cause of the copying is not found, and each server runs its own quantization. On oMLX it has handed in
+  13 times of 15 sent its thinking. The same days a summary of a long history kept a fix and lost its reason, and the lead undid the fix; H4's summaries now keep each decision's reason and are written with the
+  thinking in view (`harness/run-h4/summary-prompt.txt`). Six builds on oMLX with all of this, each from a new plan, three with the lead at high effort and three at low:
+
+  | Build | Lead's effort | The whole, minutes | Lead handed in | Copied its thinking | Machine checks failed, of 37 |
+  |---|---|---|---|---|---|
+  | `27b0` | high | 147 | yes | no | 1: F1.AC2 |
+  | `b7b7` | high | 123 | yes | no | 1: F1.AC2 |
+  | `71de` | high | 141 | yes | no | none |
+  | `a83e` | low | 117 | yes | no | none |
+  | `da28` | low | 95 | yes | no | none |
+  | `d251` | low | 76 | yes | no | none |
+
+  F1.AC2 is the same case both times, and `b597`'s: a relay channel of `1.5` is accepted, the YAML library turning it into 1.
 - **`301c` is in the house** since 19 December 2026, the first build there with no cloud model in it (`fixture/DEPLOYED.md`, `builds/`). Of the five builds compared on code it won its four pairs. Against the builds that
   have run the house: preferred to `2f39`, four verdicts to two and six to none in a round of three; level with `7d99`, three to three twice. In that round `2f39` and `7d99` were level too, where H5's ADR has six to none:
   six verdicts are a noisy measure.
@@ -119,3 +134,4 @@ the next, and choose the things from what your product touches and does not cont
 - ADRs: 007 for the team
 - Post:
 - Deep dive: https://buildr.zone/episodes/08-plan-smarter/
+- Deep dive, the follow-up: https://buildr.zone/episodes/08plus-the-previous-assistant/
